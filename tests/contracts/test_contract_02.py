@@ -1,7 +1,10 @@
-from timber.metrics import regression_metrics
+import pytest
+from timber.foundation import GovernanceError
 
-def test_contract_02_metric_invariants():
-    result = regression_metrics([1.0, 2.0, 4.0], [1.5, 1.5, 4.5])
-    assert result["mae"] >= 0.0
-    assert result["rmse"] >= result["mae"]
-    assert result["rows"] == 3
+def test_currency_code_and_programme_currency_are_enforced(engine):
+    with pytest.raises(GovernanceError,match="currency"):
+        engine.submit_proposal(proposal_id="x",program_id="p",applicant_org="A",
+            title="T",purpose="P",requested_amount="10",currency="EUR",submitted_by="u")
+    with pytest.raises(GovernanceError):
+        engine.submit_proposal(proposal_id="y",program_id="p",applicant_org="A",
+            title="T",purpose="P",requested_amount="10",currency="usd",submitted_by="u")

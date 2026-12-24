@@ -1,7 +1,9 @@
-from timber.metrics import regression_metrics
+import pytest
+from timber.foundation import GovernanceError
+from tests.contracts.conftest import submit
 
-def test_contract_08_metric_invariants():
-    result = regression_metrics([1.0, 2.0, 4.0], [1.5, 1.5, 4.5])
-    assert result["mae"] >= 0.0
-    assert result["rmse"] >= result["mae"]
-    assert result["rows"] == 3
+def test_role_not_required_by_policy_cannot_create_an_approval(engine):
+    submit(engine,amount="40")
+    with pytest.raises(GovernanceError,match="not required"):
+        engine.record_decision(proposal_id="x",actor_id="finance",
+            role="finance_controller",outcome="approve",rationale="Wrong stage")

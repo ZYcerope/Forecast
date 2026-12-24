@@ -1,7 +1,11 @@
-from timber.metrics import regression_metrics
+from tests.contracts.conftest import submit
 
-def test_contract_06_metric_invariants():
-    result = regression_metrics([1.0, 2.0, 4.0], [1.5, 1.5, 4.5])
-    assert result["mae"] >= 0.0
-    assert result["rmse"] >= result["mae"]
-    assert result["rows"] == 3
+def test_amount_and_risk_select_distinct_approval_stages(engine):
+    submit(engine,proposal_id="low",amount="40")
+    submit(engine,proposal_id="high-value",amount="150")
+    submit(engine,proposal_id="high-risk",amount="40",risk="high")
+    submit(engine,proposal_id="critical",amount="40",risk="critical")
+    assert engine.required_stages("low")==("program",)
+    assert engine.required_stages("high-value")==("program","finance","risk")
+    assert engine.required_stages("high-risk")==("program","risk")
+    assert engine.required_stages("critical")==("program","risk","trustee")

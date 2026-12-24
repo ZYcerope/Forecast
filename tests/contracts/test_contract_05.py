@@ -1,7 +1,7 @@
-from timber.metrics import regression_metrics
+import pytest
+from timber.foundation import GovernanceError
+from tests.contracts.conftest import submit
 
-def test_contract_05_metric_invariants():
-    result = regression_metrics([1.0, 2.0, 4.0], [1.5, 1.5, 4.5])
-    assert result["mae"] >= 0.0
-    assert result["rmse"] >= result["mae"]
-    assert result["rows"] == 3
+def test_programme_category_allowlist_is_enforced(engine):
+    with pytest.raises(GovernanceError,match="category"):
+        submit(engine,category="unlisted")
