@@ -20,7 +20,7 @@ def test_public_data_package_keeps_stable_imports_and_contracts():
 def test_csv_loader_normalises_named_columns_and_checks_dates(tmp_path):
     source = tmp_path / "daily.csv"
     source.write_text(
-        "timestamp,observed\\n2026-01-01,1.0\\n2026-01-02,2.0\\n",
+        "timestamp,observed\n2026-01-01,1.0\n2026-01-02,2.0\n",
         encoding="utf-8",
     )
     frame = read_csv_frame(source, date_column="timestamp", target_column="observed")
@@ -32,7 +32,7 @@ def test_calendar_and_lag_features_do_not_include_current_target():
     calendar = build_features(frame)
     lagged = add_lag_features(frame, lags=(1,), rolling_windows=(7,))
     assert "target" not in calendar
-    assert lagged["target_lag_1"].iloc[0] != lagged["target_lag_1"].iloc[0]
+    assert pd.isna(lagged["target_lag_1"].iloc[0])
     assert lagged["target_lag_1"].iloc[1] == frame["target"].iloc[0]
     assert lagged["target_rolling_mean_7"].iloc[7] == pytest.approx(
         frame["target"].iloc[:7].mean()
