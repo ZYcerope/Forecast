@@ -1,3 +1,3 @@
-# Feature engineering
+# Feature compatibility namespace
 
-Calendar features are derived only from the timestamp. Lag and rolling features shift the target before aggregation, preventing the current observation from entering its own predictors. Keep availability assumptions explicit when adding external regressors. New feature families belong in their own modules and must include a leakage-focused test.
+Feature implementations now live under timber.data.features so ingestion contracts and point-in-time feature construction are grouped together. This small package preserves the existing "from timber.features import ..." import path for callers using the earlier interface. New code should import feature builders from timber.data or timber.data.features.

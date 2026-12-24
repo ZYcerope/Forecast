@@ -1,11 +1,11 @@
-"""Demonstrate data contracts, lag features, drift checks, and config hashes."""
+"""Demonstrate data contracts, nested feature builders, drift checks, and config hashes."""
 from __future__ import annotations
 import json
 from pathlib import Path
 from timber.data import make_series
+from timber.data.features import add_lag_features, build_features
 from timber.diagnostics import population_stability_index
 from timber.experiments import load_profile
-from timber.features import add_lag_features, build_features
 
 def main() -> None:
     frame = make_series(rows=900, seed=20261224)

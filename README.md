@@ -57,7 +57,7 @@ The repository also contains a separate Westminster Temporal Trust Foundation go
 
 ## Research design
 
-The workflow treats chronology and information availability as data contracts, not optional settings. Input validation rejects duplicate or unsorted timestamps and non-finite targets. Calendar features are derived from timestamps. Lagged and rolling features shift the target before calculating windows, preventing the current target from appearing in its own predictors. Experiment profiles are parsed and hashed before training. Fold boundaries are fixed and shared between model families.
+The workflow treats chronology and information availability as data contracts, not optional settings. Input validation rejects duplicate or unsorted timestamps and non-finite targets. Calendar features are derived from timestamps. Lagged and rolling features live in the nested timber.data.features package and shift the target before calculating windows, preventing the current target from appearing in its own predictors. The earlier timber.features import path remains as a compatibility re-export. Experiment profiles are parsed and hashed before training. Fold boundaries are fixed and shared between model families.
 
 <div align="center">
   <a href="docs/assets/data-lineage.svg"><img src="docs/assets/data-lineage.svg" alt="Timber data lineage" width="96%"></a>
@@ -138,7 +138,7 @@ All diagrams include text labels so colour is not the only way to distinguish st
 
 ## Runtime and technology stack
 
-The logos are linked from upstream technology sources. The table describes each dependency's role in this repository; a logo is not a claim of sponsorship or endorsement.
+The logos are linked from upstream technology sources. The table describes each dependency's role in this repository; a logo is not a claim of sponsorship or endorsement. DuckDB is shown as a text link rather than a graphical mark because its current trademark rules distinguish factual references from logo use.
 
 | Technology | Logo / link | Role in timber |
 |---|---|---|
@@ -152,7 +152,7 @@ The logos are linked from upstream technology sources. The table describes each 
 | Polars | <a href="https://pola.rs/"><img alt="Polars logo" src="https://cdn.simpleicons.org/polars/CD792C" height="32"></a> | Optional large-table ingestion |
 | Plotly | <a href="https://plotly.com/python/"><img alt="Plotly logo" src="https://cdn.simpleicons.org/plotly/3F4F75" height="32"></a> | Interactive HTML visual reports |
 | DuckDB | <a href="https://duckdb.org/">DuckDB documentation</a> | Analytical SQL over Parquet archives |
-| PyArrow | <a href="https://arrow.apache.org/">Apache Arrow project</a> | Columnar interchange and Parquet |
+| PyArrow / Apache Arrow | <a href="https://arrow.apache.org/visual_identity/"><img alt="Apache Arrow official logo" src="https://arrow.apache.org/img/arrow-logo_horizontal_black-txt_white-bg.svg" height="30"></a> | Columnar interchange and Parquet |
 | Optuna / SHAP | <a href="https://optuna.org/">Optuna</a> · <a href="https://shap.readthedocs.io/">SHAP</a> | Search and tree attribution |
 
 <details>
@@ -224,7 +224,8 @@ Build and test the C++ reference routines:
 | Directory | Responsibility | Entry point |
 |---|---|---|
 | src/timber/data/ | Synthetic data, CSV loading, input contracts | [Data README](src/timber/data/README.md) |
-| src/timber/features/ | Calendar, lag, and rolling features | [Features README](src/timber/features/README.md) |
+| src/timber/data/features/ | Canonical calendar, lag, and rolling feature implementations | [Feature README](src/timber/data/features/README.md) |
+| src/timber/features/ | Backward-compatible feature imports | [Compatibility README](src/timber/features/README.md) |
 | src/timber/evaluation/ | Metric and temporal validation interfaces | [Evaluation README](src/timber/evaluation/README.md) |
 | src/timber/diagnostics/ | Distribution drift and residual reports | [Diagnostics README](src/timber/diagnostics/README.md) |
 | src/timber/artifacts/ | SHA-256 evidence manifests | [Artifacts README](src/timber/artifacts/README.md) |

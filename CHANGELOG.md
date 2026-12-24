@@ -16,6 +16,7 @@ All dates use ISO 8601 format. Version identifiers use four numeric components a
 | 0.1.3.0 | 2025-03-12 | Expanding-window split builder and embargo parameter |
 | 0.1.3.1 | 2025-04-29 | MAE, RMSE, and zero-safe MAPE semantics |
 | 0.1.4.0 | 2025-06-21 | LightGBM baseline and shared training interface |
+| 0.1.4.1 | 2025-07-12 | Shared fold summaries and model-comparison result records |
 | 0.1.4.2 | 2025-08-03 | XGBoost baseline and fold-parity checks |
 | 0.1.5.0 | 2025-10-11 | Named experiment profiles and fixed random seeds |
 | 0.1.5.1 | 2025-12-02 | Read-only inference demonstration with request validation |
@@ -79,6 +80,11 @@ All dates use ISO 8601 format. Version identifiers use four numeric components a
 - Added the first LightGBM training path.
 - Recorded random state and estimator parameters in experiment configuration.
 - Kept the model interface separate from synthetic data generation.
+
+### 0.1.4.1 — 2025-07-12
+- Added a shared fold-result record for comparable model summaries.
+- Standardised the experiment identifier and metric fields used in reports.
+- Kept model-specific parameters separate from common evaluation metadata.
 
 ### 0.1.4.2 — 2025-08-03
 - Added the XGBoost baseline.
@@ -154,7 +160,7 @@ All dates use ISO 8601 format. Version identifiers use four numeric components a
 - Added tests for the full optional analytics stack.
 
 ### 0.2.2.1 — 2026-12-24
-- Reorganised source modules into documented subpackages while retaining public import paths.
+- Reorganised source modules into documented subpackages while retaining public import paths; canonical feature builders now live under data/features.
 - Added validated CSV ingestion, lag/rolling features, residual and PSI diagnostics, experiment-profile hashing, and artifact manifests.
 - Added Julia as an independent audit language for regression metrics and temporal-fold boundaries.
 - Added a folder-documentation check to continuous integration.

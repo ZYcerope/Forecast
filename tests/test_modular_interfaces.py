@@ -8,7 +8,11 @@ from timber.data.loaders import read_csv_frame
 from timber.diagnostics import population_stability_index, residual_summary
 from timber.evaluation import expanding_window_folds, regression_metrics
 from timber.experiments import load_profile
-from timber.features import add_lag_features, build_features
+from timber.data import add_lag_features, build_features
+from timber.features import add_lag_features as compatibility_lag_features
+from timber.features import build_features as compatibility_calendar_features
+from timber.data.features import add_lag_features as nested_lag_features
+from timber.data.features import build_features as nested_calendar_features
 
 def test_public_data_package_keeps_stable_imports_and_contracts():
     frame = make_series(rows=720, seed=21)
@@ -68,3 +72,7 @@ def test_experiment_registry_hashes_validated_temporal_profiles():
     folds = expanding_window_folds(1000, n_splits=3, test_size=90, gap=14, min_train_size=540)
     assert len(folds) == 3
     assert folds[0].test_end - folds[0].test_start == 90
+
+def test_feature_implementations_are_nested_under_data_and_legacy_path_reexports():
+    assert nested_lag_features is add_lag_features is compatibility_lag_features
+    assert nested_calendar_features is build_features is compatibility_calendar_features
