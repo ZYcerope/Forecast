@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import os
 import re
 from dataclasses import asdict, is_dataclass
 from decimal import Decimal
@@ -46,6 +47,8 @@ def create_foundation_app(
     Provision the token via a deployment secret manager. The API fails closed
     when no token is supplied. Health is intentionally public and data-free.
     """
+    if api_token is None:
+        api_token = os.environ.get("TIMBER_FOUNDATION_API_TOKEN")
     if api_token is not None and (
         not isinstance(api_token, str) or not _TOKEN.fullmatch(api_token)
     ):

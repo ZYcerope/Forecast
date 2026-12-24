@@ -4,7 +4,7 @@
 
 | Area | Change | Verification |
 |---|---|---|
-| Governance API | Bearer-token authentication for programme, proposal, and audit data; fail-closed when unset | Authentication and response-header tests |
+| Governance API | Bearer-token authentication for programme, proposal, and audit data; fail-closed when unset; token may be injected through `TIMBER_FOUNDATION_API_TOKEN` | Authentication and response-header tests |
 | SQLite | Owner-only database file permissions on POSIX; symlink rejection; secure SQLite pragmas | Database security tests |
 | Audit journal | Bounded-batch hash-chain verification | Audit verification regression tests |
 | CSV ingestion | Byte, row, and column caps; duplicate-header checks; symlink/regular-file validation | CSV boundary tests |

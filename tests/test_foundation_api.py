@@ -81,3 +81,22 @@ def test_sensitive_responses_have_no_store_and_security_headers():
         assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
     finally:
         engine.close()
+
+
+def test_token_is_loaded_from_environment(monkeypatch):
+    token = "timber-environment-token-" + ("k" * 40)
+    monkeypatch.setenv("TIMBER_FOUNDATION_API_TOKEN", token)
+    engine = FoundationEngine(":memory:")
+    engine.register_program(
+        program_id="env-pilot", name="Environment Pilot", period="2027",
+        budget_limit="1000",
+    )
+    try:
+        client = TestClient(create_foundation_app(engine))
+        response = client.get(
+            "/programmes/env-pilot/report",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200
+    finally:
+        engine.close()
