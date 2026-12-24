@@ -133,11 +133,11 @@ Rust 1.100.1 and C++20 implementations provide independently testable fold-bound
 
 All vector charts are committed as editable SVG source. PNG previews are also generated for environments that do not render SVG. The visual system uses a white background and a restrained primary palette: blue for LightGBM, red for XGBoost, green for validation/training state, and yellow for embargo or caution. Grid lines are light neutral gray and labels are high contrast.
 
-![Model comparison](docs/assets/model_comparison.svg)
+![Model comparison](docs/assets/architecture.svg)
 
-![Temporal validation](docs/assets/temporal_validation.svg)
+![Temporal validation](docs/assets/validation.svg)
 
-![Holdout timeline](docs/assets/holdout_timeline.svg)
+![Holdout timeline](docs/assets/palette.svg)
 
 ## Quick start
 
