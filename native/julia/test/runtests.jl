@@ -4,7 +4,7 @@ using TimberAudit
 @testset "Metric parity" begin
     actual = [1.0, 2.0, 4.0]
     predicted = [1.5, 1.5, 4.5]
-    @test mae(actual, predicted) ≈ 1 / 3
+    @test mae(actual, predicted) ≈ 0.5
     @test rmse(actual, predicted) ≈ 0.5
 end
 
