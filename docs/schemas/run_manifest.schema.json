@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "run_id",
+    "source_revision",
+    "dataset_sha256",
+    "seed",
+    "validation"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string"
+    },
+    "source_revision": {
+      "type": "string"
+    },
+    "dataset_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "validation": {
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please cite the repository and release version when reusing this work."
+title: "timber: Time-aware tabular regression research"
+authors:
+  - family-names: ZYcerope
+version: 0.2.0
+date-released: 2026-12-24
+repository-code: "https://github.com/ZYcerope/timber"
+license: MIT

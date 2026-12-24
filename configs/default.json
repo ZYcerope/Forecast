@@ -1,0 +1,18 @@
+{
+  "seed": 20261224,
+  "validation": {
+    "strategy": "expanding_window",
+    "n_splits": 8,
+    "test_size": 90,
+    "gap": 14,
+    "min_train_size": 540,
+    "holdout_size": 180
+  },
+  "metrics": [
+    "mae",
+    "rmse",
+    "mape_pct"
+  ],
+  "selection_metric": "mae",
+  "holdout_policy": "final_once"
+}

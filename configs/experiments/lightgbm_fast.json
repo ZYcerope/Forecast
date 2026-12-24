@@ -1,0 +1,23 @@
+{
+  "model": "lightgbm",
+  "regime": "fast",
+  "seed": 20261224,
+  "parameters": {
+    "objective": "regression",
+    "n_estimators": 900,
+    "learning_rate": 0.025,
+    "num_leaves": 31,
+    "min_child_samples": 30,
+    "reg_lambda": 1,
+    "n_jobs": 4,
+    "verbosity": -1
+  },
+  "validation": {
+    "n_splits": 8,
+    "test_size": 90,
+    "gap": 14,
+    "min_train_size": 540
+  },
+  "selection_metric": "mae",
+  "holdout_access": "final_once"
+}
