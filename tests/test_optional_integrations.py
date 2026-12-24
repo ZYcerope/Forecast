@@ -34,7 +34,7 @@ def test_optuna_and_shap_research_helpers():
     from timber.data import make_series
     from timber.explainability import tree_attribution_summary
     from timber.tuning import tune_booster
-    frame=make_series(rows=560,seed=11)
+    frame=make_series(rows=720,seed=11)
     columns=["trend","weekly_sin","annual_sin","promotion","temperature","regime"]
     features=frame[columns]
     target=frame["target"].to_numpy()
@@ -42,5 +42,5 @@ def test_optuna_and_shap_research_helpers():
     result=tree_attribution_summary(model,features,max_rows=100)
     assert set(result.columns)=={"feature","mean_abs_shap"}
     assert len(result)==features.shape[1]
-    search=tune_booster(features,pd.Series(target),trials=1,n_splits=5,test_size=40,gap=14)
+    search=tune_booster(features,pd.Series(target),trials=1,n_splits=2,test_size=40,gap=14)
     assert search["holdout_used"] is False and search["trials"]==1

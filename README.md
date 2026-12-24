@@ -4,7 +4,7 @@
 
 ### Time-aware tabular regression research and benchmarking
 
-[![CI](https://github.com/ZYcerope/timber/actions/workflows/ci.yml/badge.svg)](https://github.com/ZYcerope/timber/actions/workflows/ci.yml)
+[![CI](https://github.com/ZYcerope/timber/actions/workflows/quality.yml/badge.svg)](https://github.com/ZYcerope/timber/actions/workflows/quality.yml)
 [![Python](https://img.shields.io/badge/python-3.14-3776AB.svg)](https://www.python.org/downloads/release/python-31411/)
 [![Rust](https://img.shields.io/badge/rust-1.100.1-DEA584.svg)](https://blog.rust-lang.org/releases/latest/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C.svg)](https://isocpp.org/)
@@ -1320,3 +1320,84 @@ Do not claim superiority from a synthetic benchmark, a single holdout, or an unr
 ### Interpretation note
 
 This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+---
+
+## Westminster Temporal Trust Foundation workspace
+
+The repository includes a separate governance reference module under `timber.foundation`. It is designed as a control plane for programme administration, not as a claim that a legal trust or company has been incorporated. The software does not hold funds, provide fiduciary services, issue payments, or execute contracts.
+
+![Westminster governance workflow](docs/assets/foundation-governance.svg)
+
+### Governance lifecycle
+
+A programme is registered with a reporting period, currency, budget ceiling, per-award limit, permitted categories, and active status. Applications progress through a risk-based approval path. The policy can require programme, finance, risk, and trustee decisions. Submitters cannot review their own applications; conflicted reviewers must abstain; a single reviewer cannot satisfy multiple approval stages.
+
+Revision requests return to the original applicant without deleting the earlier decision record. Budget amendments are separate workflows and require independent finance-controller and trustee approval. Final application approval checks total approved commitments inside a SQLite write transaction.
+
+The audit journal records state-changing events as canonical JSON with UTC timestamps, previous-event hashes, and SHA-256 digests. SQLite triggers prevent ordinary updates and deletes to event and decision records. This is **tamper-evident, not tamper-proof**: a privileged database administrator could still rewrite the underlying file and its controls. Production use requires signed exports, separately administered immutable storage, identity management, and recovery procedures.
+
+### Architecture diagram
+
+![Timber layered technology architecture](docs/assets/stack.svg)
+
+### Installation profiles
+
+The full analytics profile is substantial and deliberately optional. Core users do not need to download all data-engineering and research packages.
+
+```bash
+# Core modelling and governance workflow
+python -m pip install -e ".[dev]"
+
+# Full analytics, tuning, explainability and visualisation stack
+python -m pip install -e ".[dev,full]"
+```
+
+The full extra adds Polars, PyArrow, DuckDB, Optuna, SHAP, and Plotly. These are connected to dedicated modules rather than imported at package startup:
+
+| Module | Function |
+|---|---|
+| `timber.polars_bridge` | CSV ingestion and point-in-time quality checks with Polars |
+| `timber.warehouse` | Parquet audit archive and DuckDB analytical queries |
+| `timber.tuning` | Optuna search using expanding-window validation and an embargo gap |
+| `timber.explainability` | SHAP tree-attribution summaries |
+| `timber.visualization` | Interactive Plotly governance views |
+| `timber.foundation.reporting` | Static Matplotlib budget and proposal reports |
+
+### Westminster command line
+
+```bash
+timber-foundation --database ./workspace.sqlite3 init
+timber-foundation --database ./workspace.sqlite3 register-program \
+  --program-id community-2027 --name "Community Research" --period 2027 \
+  --budget-limit 250000 --max-single-award 50000 --currency USD \
+  --categories research,education,community
+timber-foundation --database ./workspace.sqlite3 verify-audit
+timber-foundation --database ./workspace.sqlite3 report --program-id community-2027
+timber-foundation --database ./workspace.sqlite3 dashboard \
+  --program-id community-2027 --output artifacts/westminster.png
+```
+
+The full service-layer walkthrough is in [examples/westminster_demo.py](examples/westminster_demo.py). The reporting API is read-only. It deliberately does not expose unauthenticated proposal-approval or budget-mutation endpoints.
+
+### Technology marks and attribution
+
+<div align="center">
+<a href="https://www.python.org/"><img alt="Python" src="https://cdn.simpleicons.org/python/3776AB" height="38"></a>
+<a href="https://github.com/lightgbm-org/LightGBM"><img alt="LightGBM" src="https://raw.githubusercontent.com/lightgbm-org/LightGBM/main/docs/logo/LightGBM_logo_black_text.svg" height="38"></a>
+<a href="https://github.com/dmlc/xgboost"><img alt="XGBoost" src="https://xgboost.ai/images/logo/xgboost-logo-trimmed.png" height="38"></a>
+<a href="https://www.sqlite.org/"><img alt="SQLite" src="https://cdn.simpleicons.org/sqlite/003B57" height="38"></a>
+<a href="https://duckdb.org/"><img alt="DuckDB" src="https://cdn.simpleicons.org/duckdb/FFF000" height="38"></a>
+<a href="https://arrow.apache.org/"><img alt="Apache Arrow" src="https://cdn.simpleicons.org/apachespark/E25A1C" height="38"></a>
+<a href="https://plotly.com/python/"><img alt="Plotly" src="https://cdn.simpleicons.org/plotly/3F4F75" height="38"></a>
+<a href="https://www.rust-lang.org/"><img alt="Rust" src="https://cdn.simpleicons.org/rust/000000" height="38"></a>
+<a href="https://isocpp.org/"><img alt="C++" src="https://cdn.simpleicons.org/cplusplus/00599C" height="38"></a>
+</div>
+
+Third-party marks remain the property of their respective owners. Display does not imply endorsement. Simple Icons is a catalogue, not a blanket licence for every included mark; individual icon terms must be checked before redistribution. See [docs/ASSET_POLICY.md](docs/ASSET_POLICY.md). The project diagrams are original SVG source files, not stock images.
+
+### Foundation documentation
+
+- [Governance architecture and delegation model](docs/handbook/21_foundation_governance.md)
+- [Audit, data integrity, and records policy](docs/handbook/22_audit_and_records.md)
+- [Foundation operations guide](docs/guides/foundation_operations.md)

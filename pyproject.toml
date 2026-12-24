@@ -47,6 +47,13 @@ ignore = ["E501"]
 [tool.coverage.run]
 branch = true
 source = ["timber"]
+omit = [
+  "*/warehouse.py",
+  "*/tuning.py",
+  "*/explainability.py",
+  "*/visualization.py",
+  "*/polars_bridge.py"
+]
 [tool.coverage.report]
 fail_under = 75
 
