@@ -1,7 +1,7 @@
 name = "TimberAudit"
 uuid = "f3bc2a7e-65c2-4d6c-87c9-4e1a6a7f2219"
 authors = ["ZYcerope"]
-version = "0.2.2.1"
+version = "0.2.2"
 
 [extras]
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
