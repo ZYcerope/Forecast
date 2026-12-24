@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "dataset": "timber_daily_synthetic",
+  "grain": "one row per calendar day",
+  "timezone": "UTC-naive synthetic calendar",
+  "target": {
+    "name": "target",
+    "type": "float64",
+    "availability": "observed after the forecast period",
+    "use_as_predictor": false
+  },
+  "features": [
+    {"name":"trend","type":"float64","availability":"known at forecast origin"},
+    {"name":"weekly_sin","type":"float64","availability":"calendar-derived"},
+    {"name":"annual_sin","type":"float64","availability":"calendar-derived"},
+    {"name":"promotion","type":"float64","availability":"synthetic plan known at forecast origin"},
+    {"name":"temperature","type":"float64","availability":"synthetic exogenous observation; availability must be checked in real data"},
+    {"name":"regime","type":"float64","availability":"synthetic scenario flag"}
+  ],
+  "notes": [
+    "All fixture data is synthetic.",
+    "External regressors require point-in-time availability evidence.",
+    "Feature engineering must not use the current target when constructing lagged values."
+  ]
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+<title id="title">Timber regression metric panel</title><desc id="desc">A visual reference for mean absolute error, root mean squared error, mean absolute percentage error, and signed residual bias.</desc>
+<rect width="1200" height="420" fill="#FFFFFF"/>
+<text x="48" y="58" font-family="Arial,sans-serif" font-size="29" font-weight="700" fill="#0F172A">METRIC PANEL · READ THE ERROR SHAPE, NOT ONE SCORE</text>
+<g font-family="Arial,sans-serif" fill="#0F172A">
+<rect x="55" y="110" width="245" height="190" rx="18" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/><text x="85" y="157" font-size="17" font-weight="700" fill="#1D4ED8">MAE</text><text x="85" y="213" font-size="34" font-weight="700">|error|</text><text x="85" y="253" font-size="14">Typical absolute miss</text><text x="85" y="275" font-size="13" fill="#475569">Same unit as target</text>
+<rect x="345" y="110" width="245" height="190" rx="18" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/><text x="375" y="157" font-size="17" font-weight="700" fill="#B91C1C">RMSE</text><text x="375" y="213" font-size="34" font-weight="700">√error²</text><text x="375" y="253" font-size="14">Penalises large misses</text><text x="375" y="275" font-size="13" fill="#475569">Same unit as target</text>
+<rect x="635" y="110" width="245" height="190" rx="18" fill="#F0FDF4" stroke="#16A34A" stroke-width="2"/><text x="665" y="157" font-size="17" font-weight="700" fill="#166534">MAPE</text><text x="665" y="213" font-size="34" font-weight="700">%</text><text x="665" y="253" font-size="14">Relative error on non-zero rows</text><text x="665" y="275" font-size="13" fill="#475569">Reports included row count</text>
+<rect x="925" y="110" width="220" height="190" rx="18" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/><text x="955" y="157" font-size="17" font-weight="700" fill="#92400E">BIAS</text><text x="955" y="213" font-size="34" font-weight="700">±</text><text x="955" y="253" font-size="14">Direction of residuals</text><text x="955" y="275" font-size="13" fill="#475569">Positive = over-prediction</text>
+</g>
+<text x="600" y="355" font-family="Arial,sans-serif" font-size="14" text-anchor="middle" fill="#475569">MAPE excludes zero and near-zero targets under the configured epsilon. Always inspect residuals beside aggregate metrics.</text>
+</svg>

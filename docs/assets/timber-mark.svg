@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-labelledby="title desc">
+<title id="title">Timber project mark</title>
+<desc id="desc">An original geometric tree-ring mark crossed by a precise blue data line.</desc>
+<rect x="10" y="10" width="220" height="220" rx="46" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+<g fill="none" stroke="#0F172A" stroke-width="7" stroke-linecap="round">
+<path d="M120 43 C78 43 52 73 52 111 C52 153 82 188 120 188 C158 188 188 153 188 111 C188 73 162 43 120 43Z"/>
+<path d="M120 64 C91 64 72 84 72 112 C72 143 93 165 120 165 C147 165 168 143 168 112 C168 84 149 64 120 64Z" stroke="#64748B" stroke-width="5"/>
+<path d="M120 86 C102 86 91 98 91 115 C91 134 103 146 120 146 C137 146 149 134 149 115" stroke="#94A3B8" stroke-width="4"/>
+</g>
+<path d="M49 135 L86 135 L105 111 L126 124 L151 91 L191 91" fill="none" stroke="#2563EB" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="191" cy="91" r="8" fill="#16A34A" stroke="#FFFFFF" stroke-width="3"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-labelledby="title desc">
+<title id="title">Temporal validation scorecard</title><desc id="desc">Eight sequential development windows, each with a fourteen-row embargo and a ninety-row validation window, followed by a locked holdout.</desc>
+<rect width="1200" height="430" fill="#FFFFFF"/>
+<text x="48" y="58" font-family="Arial,sans-serif" font-size="29" font-weight="700" fill="#0F172A">TEMPORAL VALIDATION · 8 EXPANDING FOLDS</text>
+<g font-family="Arial,sans-serif" font-size="14" text-anchor="middle">
+<rect x="70" y="120" width="160" height="68" rx="8" fill="#2563EB"/><text x="150" y="160" fill="#FFFFFF" font-weight="700">Train history</text>
+<rect x="245" y="120" width="76" height="68" rx="8" fill="#F59E0B"/><text x="283" y="160" fill="#111827" font-weight="700">Gap</text>
+<rect x="336" y="120" width="82" height="68" rx="8" fill="#16A34A"/><text x="377" y="160" fill="#FFFFFF" font-weight="700">Test 1</text>
+<rect x="430" y="120" width="76" height="68" rx="8" fill="#F59E0B"/><text x="468" y="160" fill="#111827" font-weight="700">Gap</text>
+<rect x="521" y="120" width="82" height="68" rx="8" fill="#16A34A"/><text x="562" y="160" fill="#FFFFFF" font-weight="700">Test 2</text>
+<rect x="615" y="120" width="76" height="68" rx="8" fill="#F59E0B"/><text x="653" y="160" fill="#111827" font-weight="700">Gap</text>
+<rect x="706" y="120" width="82" height="68" rx="8" fill="#16A34A"/><text x="747" y="160" fill="#FFFFFF" font-weight="700">Test 3</text>
+<rect x="800" y="120" width="92" height="68" rx="8" fill="#CBD5E1"/><text x="846" y="160" fill="#0F172A" font-weight="700">… 4–8</text>
+<rect x="904" y="120" width="76" height="68" rx="8" fill="#F59E0B"/><text x="942" y="160" fill="#111827" font-weight="700">Gap</text>
+<rect x="992" y="120" width="138" height="68" rx="8" fill="#DC2626"/><text x="1061" y="160" fill="#FFFFFF" font-weight="700">Locked holdout</text>
+</g>
+<g font-family="Arial,sans-serif" font-size="15" fill="#334155">
+<text x="150" y="235" text-anchor="middle">540+ rows</text><text x="283" y="235" text-anchor="middle">14 rows</text><text x="377" y="235" text-anchor="middle">90 rows</text><text x="562" y="235" text-anchor="middle">90 rows</text><text x="747" y="235" text-anchor="middle">90 rows</text><text x="1061" y="235" text-anchor="middle">180 rows</text>
+</g>
+<text x="600" y="320" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" fill="#475569">Window widths are schematic. Exact zero-based boundaries are stored by the split builder.</text>
+<text x="600" y="355" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" fill="#475569">Development folds are used for selection. The final holdout is evaluated once after the champion is frozen.</text>
+</svg>
