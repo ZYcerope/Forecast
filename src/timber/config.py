@@ -13,6 +13,7 @@ DEFAULTS: dict[str, Any] = {
     "holdout_size": 180,
     "holdout_gap": 14,
     "n_jobs": 4,
+    "benchmark_repeats": 1,
     "selection_metric": "mae",
 }
 
@@ -25,6 +26,7 @@ _INTEGER_FIELDS = {
     "holdout_size": 1,
     "holdout_gap": 0,
     "n_jobs": 1,
+    "benchmark_repeats": 1,
 }
 _SELECTION_METRICS = {"mae", "rmse", "mape_pct"}
 

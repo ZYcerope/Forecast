@@ -170,6 +170,7 @@ def evaluate(
     holdout_gap: int = 14,
     n_jobs: int = 4,
     selection_metric: str = "mae",
+    benchmark_repeats: int = 1,
     model_parameters: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Run comparable tree-model CV, a mean baseline, and one final holdout pass.
@@ -194,6 +195,7 @@ def evaluate(
         "holdout_gap": holdout_gap,
         "n_jobs": n_jobs,
         "selection_metric": selection_metric,
+        "benchmark_repeats": benchmark_repeats,
     }, rows=rows)
 
     overrides = model_parameters or {}
@@ -260,32 +262,75 @@ def evaluate(
             "holdout_gap": int(holdout_start - development_end),
             "folds": [fold.as_dict() for fold in folds],
         },
+        "benchmark": {
+            "repetitions": int(settings["benchmark_repeats"]),
+            "measurement_scope": "development_cross_validation_only",
+            "holdout_policy": "one_final_evaluation_after_champion_selection",
+            "timing_summary": "median_and_interquartile_range_across_repetitions",
+        },
         "models": {},
     }
 
     for name in selected_models:
         parameters = overrides.get(name)
-        factory = lambda model_name=name, model_overrides=parameters: _make_estimator(
-            model_name,
-            seed=settings["seed"],
-            n_jobs=settings["n_jobs"],
-            overrides=model_overrides,
-        )[0]
         _, default_parameters = _make_estimator(
             name,
             seed=settings["seed"],
             n_jobs=settings["n_jobs"],
             overrides=parameters,
         )
-        evaluation = _fold_evaluation(
-            estimator_factory=factory,
-            features=features,
-            target=target,
-            folds=folds,
-            selection_metric=settings["selection_metric"],
+        repetition_reports: list[dict[str, Any]] = []
+        for repetition in range(settings["benchmark_repeats"]):
+            repetition_seed = settings["seed"] + repetition
+            factory = lambda model_name=name, model_overrides=parameters, run_seed=repetition_seed: _make_estimator(
+                model_name,
+                seed=run_seed,
+                n_jobs=settings["n_jobs"],
+                overrides=model_overrides,
+            )[0]
+            result = _fold_evaluation(
+                estimator_factory=factory,
+                features=features,
+                target=target,
+                folds=folds,
+                selection_metric=settings["selection_metric"],
+            )
+            result["repetition"] = repetition + 1
+            result["seed"] = repetition_seed
+            repetition_reports.append(result)
+
+        repeat_scores = np.asarray(
+            [result["mean_fold_score"] for result in repetition_reports],
+            dtype=np.float64,
         )
-        evaluation["parameters"] = default_parameters
-        report["models"][name] = evaluation
+        fit_times = np.asarray(
+            [result["fit_seconds"] for result in repetition_reports],
+            dtype=np.float64,
+        )
+        prediction_times = np.asarray(
+            [result["prediction_seconds"] for result in repetition_reports],
+            dtype=np.float64,
+        )
+        report["models"][name] = {
+            "parameters": default_parameters,
+            "benchmark_repeats": len(repetition_reports),
+            "repetitions": repetition_reports,
+            "mean_fold_score": float(np.mean(repeat_scores)),
+            "std_repeat_mean_fold_score": (
+                float(np.std(repeat_scores, ddof=1)) if repeat_scores.size > 1 else 0.0
+            ),
+            "mean_fold_mae": float(np.mean([
+                result["mean_fold_mae"] for result in repetition_reports
+            ])),
+            "fit_seconds_total": float(np.sum(fit_times)),
+            "prediction_seconds_total": float(np.sum(prediction_times)),
+            "fit_seconds_median": float(np.median(fit_times)),
+            "fit_seconds_iqr": float(np.percentile(fit_times, 75) - np.percentile(fit_times, 25)),
+            "prediction_seconds_median": float(np.median(prediction_times)),
+            "prediction_seconds_iqr": float(
+                np.percentile(prediction_times, 75) - np.percentile(prediction_times, 25)
+            ),
+        }
 
     baseline_fold_metrics: list[dict[str, Any]] = []
     baseline_oof_actual: list[float] = []

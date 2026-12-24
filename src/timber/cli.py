@@ -68,6 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--holdout-size", type=int, default=180)
     parser.add_argument("--holdout-gap", type=int, default=14)
     parser.add_argument("--n-jobs", type=int, default=4)
+    parser.add_argument("--benchmark-repeats", type=int, default=1)
     parser.add_argument("--selection-metric", choices=["mae", "rmse", "mape_pct"], default="mae")
     parser.add_argument("--output", type=Path, help="Atomically write the benchmark JSON report.")
     return parser
@@ -87,6 +88,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         holdout_gap=args.holdout_gap,
         n_jobs=args.n_jobs,
         selection_metric=args.selection_metric,
+        benchmark_repeats=args.benchmark_repeats,
     )
     if args.output is not None:
         report_path = _write_json_atomic(args.output, report)
