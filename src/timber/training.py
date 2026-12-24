@@ -11,7 +11,9 @@ from .validation import expanding_window_folds, chronological_holdout
 def evaluate(seed: int = 20261224) -> dict:
     frame=make_series(seed=seed); validate_frame(frame)
     x=build_features(frame); y=frame["target"].to_numpy()
-    folds=expanding_window_folds(len(frame))
+    boundary,holdout_start=chronological_holdout(len(frame))
+    # Validation folds end at the development boundary; the locked holdout is never scored here.
+    folds=expanding_window_folds(boundary)
     from lightgbm import LGBMRegressor
     from xgboost import XGBRegressor
     estimators={"lightgbm":LGBMRegressor(n_estimators=700,learning_rate=.03,num_leaves=31,
@@ -30,7 +32,6 @@ def evaluate(seed: int = 20261224) -> dict:
         report["models"][name]={"fold_metrics":fold_metrics,
             "mean_mae":float(np.mean([m["mae"] for m in fold_metrics])),
             "fit_evaluation_seconds":perf_counter()-started}
-    boundary,holdout_start=chronological_holdout(len(frame))
     report["holdout"]={"development_end":boundary,"holdout_start":holdout_start,
         "holdout_rows":len(frame)-holdout_start,"status":"locked_until_model_selection"}
     report["folds"]=[f.__dict__ if hasattr(f,"__dict__") else
