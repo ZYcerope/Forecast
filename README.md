@@ -1,1403 +1,299 @@
 <div align="center">
-
-# timber
-
-### Time-aware tabular regression research and benchmarking
-
-[![CI](https://github.com/ZYcerope/timber/actions/workflows/quality.yml/badge.svg)](https://github.com/ZYcerope/timber/actions/workflows/quality.yml)
-[![Python](https://img.shields.io/badge/python-3.14-3776AB.svg)](https://www.python.org/downloads/release/python-31411/)
-[![Rust](https://img.shields.io/badge/rust-1.100.1-DEA584.svg)](https://blog.rust-lang.org/releases/latest/)
-[![C++](https://img.shields.io/badge/C%2B%2B-20-00599C.svg)](https://isocpp.org/)
-[![License](https://img.shields.io/badge/license-MIT-2E7D32.svg)](LICENSE)
-
-**One data contract. Two boosting systems. Eight chronological folds. One untouched holdout.**
-
-Repository owner: **ZYcerope** · Repository: [github.com/ZYcerope/timber](https://github.com/ZYcerope/timber)
-
+  <a href="docs/assets/timber-mark.svg"><img src="docs/assets/timber-mark.svg" alt="Timber project mark" width="88"></a>
+  <h1>timber</h1>
+  <p><strong>Time-aware tabular regression research, validation, and evidence.</strong></p>
+  <p>Python · LightGBM · XGBoost · Rust · C++ · Julia</p>
+  <p>
+    <a href="https://github.com/ZYcerope/timber/actions/workflows/quality.yml"><img alt="Quality workflow" src="https://github.com/ZYcerope/timber/actions/workflows/quality.yml/badge.svg"></a>
+    <img alt="Version 0.2.2.1" src="https://img.shields.io/badge/version-0.2.2.1-2563EB">
+    <img alt="Python 3.14+" src="https://img.shields.io/badge/python-3.14%2B-3776AB">
+    <img alt="Julia 1.13+" src="https://img.shields.io/badge/julia-1.13%2B-9558B2">
+    <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C">
+    <img alt="MIT" src="https://img.shields.io/badge/license-MIT-16A34A">
+  </p>
+  <p><a href="#navigation">Navigate</a> · <a href="#research-design">Research design</a> · <a href="#visual-gallery">Visual gallery</a> · <a href="#quick-start">Quick start</a> · <a href="CHANGELOG.md">Changelog</a></p>
 </div>
 
 ---
 
-## Table of contents
+## Navigation
 
-- [Overview](#overview)
-- [Research principles](#research-principles)
-- [Architecture](#architecture)
-- [Validation protocol](#validation-protocol)
-- [Metrics](#metrics)
-- [Models](#models)
-- [Native reference kernels](#native-reference-kernels)
-- [Visual research artifacts](#visual-research-artifacts)
-- [Quick start](#quick-start)
-- [API](#api)
-- [Testing and quality](#testing-and-quality)
-- [Benchmark reporting](#benchmark-reporting)
-- [Documentation handbook](#documentation-handbook)
-- [Limitations](#limitations)
-- [Roadmap](#roadmap)
+| Section | What it contains | Open |
+|---|---|---|
+| Overview | Project scope, research contract, and system boundaries | [Overview](#overview) |
+| Research design | Data lineage, chronological splits, metrics, model controls | [Design](#research-design) |
+| Visual gallery | Architecture, validation, metric, and governance diagrams | [Gallery](#visual-gallery) |
+| Runtime and logos | Language and dependency roles, with upstream marks | [Stack](#runtime-and-technology-stack) |
+| Installation | Core, full analytics, and native verification profiles | [Install](#installation-profiles) |
+| Source tree | Purpose of every major package and directory | [Structure](#source-and-directory-map) |
+| Governance | Westminster workflow reference and limitations | [Governance](#westminster-governance-workspace) |
+| Documentation | Handbooks, guides, schemas, references, and citation | [Docs](#documentation-and-citation) |
+| Release history | Chronological engineering milestones | [History](CHANGELOG.md) |
 
 ## Overview
 
-`timber` is a reproducible framework for comparing LightGBM and XGBoost on time-ordered tabular regression tasks. Python is the primary implementation language. Rust and C++ provide optional reference kernels for split-boundary generation and metric calculations; they do not duplicate the model-training stack.
+Timber is a research-oriented framework for evaluating time-ordered tabular regression systems under explicit temporal constraints. It provides a consistent route from raw observations to feature contracts, chronological validation, model comparison, residual analysis, and reproducible evidence. The primary model families are LightGBM and XGBoost. They receive the same feature matrix, split boundaries, evaluation functions, and reporting conventions so comparisons do not quietly change the experiment underneath the score.
 
-The included data is synthetic. It is designed to exercise trend, weekly and annual seasonality, exogenous features, regime changes, and noise. Results are demonstrations of the software pipeline, not evidence of expected accuracy on a real market, business, or scientific dataset.
+The default benchmark generator creates deterministic synthetic daily data with trend, weekly and annual cycles, exogenous fields, promotion events, regime changes, and noise. Synthetic data is useful for verifying software behaviour, split boundaries, and reporting. It is not a substitute for an empirical dataset and must never be presented as real-world performance. External data must pass the same timestamp, target, schema, availability, and leakage checks before model fitting.
 
-## Research principles
+Python owns the main package, CLI, API, experiment orchestration, and model training. Rust and C++ provide narrow reference implementations for lower-level numerical and boundary checks. Julia adds independent metric and temporal-fold verification. These languages deliberately do not duplicate the LightGBM or XGBoost trainers. Optional Polars, PyArrow, DuckDB, Optuna, SHAP, and Plotly modules extend ingestion, analytical storage, search, interpretability, and visual reporting without being imported at ordinary package startup.
 
-1. Chronology is a first-class constraint, not an afterthought.
-2. Feature availability must be evaluated at prediction time.
-3. Both models receive the same rows, columns, split indices, and metric code.
-4. Hyperparameter selection uses development folds only.
-5. Holdout performance is reported once after model selection is frozen.
-6. MAPE always includes the number of non-zero rows used in its denominator.
-7. A larger cross-validation design is not a promise of a larger score.
-8. Synthetic benchmark results are never presented as real-world proof.
-9. Every generated artifact should carry a run manifest.
-10. Native kernels remain optional until parity and performance are demonstrated.
+The repository also contains a separate Westminster Temporal Trust Foundation governance workspace. That package demonstrates programme registration, staged proposal decisions, conflict declarations, budget amendments, and an auditable local workflow. It is a software reference, not a statement that a trust or company has been legally incorporated; it does not custody funds, execute payments, or provide fiduciary services.
 
-## Architecture
+## Project at a glance
 
-```mermaid
-flowchart TB
-  A[CSV / Data Source] --> B[Schema and Quality Gates]
-  B --> C[Point-in-Time Feature Contract]
-  C --> D[Temporal Split Manifest]
-  D --> E[Development Folds]
-  D --> H[Final Holdout: Locked]
-  E --> F[LightGBM]
-  E --> G[XGBoost]
-  F --> I[Shared Metrics and Residuals]
-  G --> I
-  I --> J[Champion Selection]
-  J --> K[One-Time Holdout Evaluation]
-  K --> L[Reports, Artifacts, API]
-  M[Rust / C++ Reference Kernels] -. parity checks .-> D
-  M -. parity checks .-> I
-```
+| Dimension | Current design |
+|---|---|
+| Project version | **0.2.2.1** |
+| Primary runtime | Python 3.14+ |
+| Model families | LightGBM and XGBoost |
+| Validation | 8 expanding folds · 90-row test windows · 14-row embargo |
+| Minimum training history | 540 observations |
+| Final holdout | 180 chronological observations, evaluated after selection |
+| Native references | Rust, C++20, Julia 1.13+ |
+| Optional analytics | Polars, PyArrow, DuckDB, Optuna, SHAP, Plotly |
+| Governance module | Westminster programme workflow reference |
+| License | MIT for this repository; third-party marks and dependencies retain their own terms |
 
-The Python package owns data loading, feature generation, experiment orchestration, training, artifact serialization, and FastAPI inference. The native directories contain deliberately narrow reference implementations.
+## Research design
 
-## Validation protocol
+The workflow treats chronology and information availability as data contracts, not optional settings. Input validation rejects duplicate or unsorted timestamps and non-finite targets. Calendar features are derived from timestamps. Lagged and rolling features shift the target before calculating windows, preventing the current target from appearing in its own predictors. Experiment profiles are parsed and hashed before training. Fold boundaries are fixed and shared between model families.
 
-The default research configuration uses eight expanding-window folds. Each validation window contains 90 observations, each fold has a 14-observation embargo gap, and the minimum training history is 540 observations. A final chronological holdout contains 180 observations and is isolated from development by a separate 14-observation gap.
+<div align="center">
+  <a href="docs/assets/data-lineage.svg"><img src="docs/assets/data-lineage.svg" alt="Timber data lineage" width="96%"></a>
+</div>
 
-```mermaid
-flowchart LR
-  A[Early history] --> B[Fold 1]
-  B --> C[Fold 2]
-  C --> D[Fold 3]
-  D --> E[... folds 4-8]
-  E --> F[Embargo]
-  F --> G[Locked holdout]
-```
+### Validation contract
 
-The exact fold boundaries are saved with the run. The split builder rejects unsorted timestamps and insufficient history. Overlapping validation windows are not used by default, because non-overlapping windows make pooled out-of-fold interpretation easier. For multi-entity panels, split by timestamp globally or explicitly define group-aware semantics; never silently mix entities across time.
+| Control | Default | Interpretation |
+|---|---:|---|
+| Fold strategy | Expanding window | Training history grows over time |
+| Folds | 8 | Non-overlapping validation windows |
+| Validation width | 90 rows | Same evaluation horizon per fold |
+| Embargo | 14 rows | Excludes observations immediately before each test window |
+| Minimum history | 540 rows | Rejects undersized split requests |
+| Final holdout | 180 rows | Kept outside tuning and champion selection |
+| Holdout gap | 14 rows | Separates development from final evaluation |
 
-### Why eight folds?
+<div align="center">
+  <a href="docs/assets/temporal-scorecard.svg"><img src="docs/assets/temporal-scorecard.svg" alt="Temporal validation scorecard" width="96%"></a>
+</div>
 
-Four folds can provide a useful smoke test, but estimates can be highly sensitive to a small number of regimes. Eight windows provide more temporal observations and a better view of variation across the development period. This is still not a universal sample-size guarantee. Window width and fold count should reflect the forecasting horizon, seasonality, data volume, and compute budget.
+### Regression scorecard
 
-### Embargo interpretation
+| Metric | Measures | Read with |
+|---|---|---|
+| MAE | Average absolute error in target units | Typical miss size |
+| RMSE | Square-root mean squared error | Sensitivity to large misses |
+| MAPE | Percentage error on non-zero targets | Included-row count and target scale |
+| Bias | Mean signed residual | Direction of systematic error |
+| Residual quantiles | Shape of prediction errors | Regime and time-window diagnostics |
+| PSI | Distribution shift between reference and current samples | Binning policy and sample windows |
 
-The gap excludes observations immediately before the validation window from training. It is useful when labels overlap in time, feature construction uses trailing windows, or data availability is delayed. A gap is not a substitute for point-in-time feature generation.
+<div align="center">
+  <a href="docs/assets/metric-panels.svg"><img src="docs/assets/metric-panels.svg" alt="Regression metric interpretation panel" width="96%"></a>
+</div>
 
-## Metrics
+MAPE excludes zero and near-zero target values under a documented epsilon. The output includes the included-row count. A single aggregate score is not enough to establish model quality; inspect residual distribution, temporal variation, data shift, and holdout boundaries.
 
-- **MAE:** average absolute error in target units.
-- **RMSE:** square-root mean squared error, with greater sensitivity to large misses.
-- **MAPE:** mean absolute percentage error over rows where the absolute target exceeds epsilon.
-- **MAPE rows:** denominator sample count, always reported with MAPE.
-- **Median absolute error and residual quantiles:** diagnostic distribution summaries.
+### Model comparison rules
 
-For zero or near-zero actual values, percentage error is undefined or unstable. Timber excludes such rows from the MAPE denominator and reports `mape_rows`; MAE and RMSE still use all rows. If every target is zero, MAPE is `null`, not a fabricated zero.
+| Control | LightGBM | XGBoost |
+|---|---|---|
+| Input rows | Shared | Shared |
+| Feature columns | Shared | Shared |
+| Split boundaries | Shared | Shared |
+| Metric implementation | Shared | Shared |
+| Search objective | Mean development-fold MAE | Mean development-fold MAE |
+| Holdout access | After selection is frozen | After selection is frozen |
 
-## Models
+## Visual gallery
 
-### LightGBM
+The diagrams below are original SVG source assets created for this repository. Select a figure to open its full-resolution vector source.
 
-LightGBM is a gradient-boosted decision-tree framework with histogram-based learning and leaf-wise growth. It can be efficient on larger tabular datasets, but leaf-wise growth needs appropriate constraints such as `num_leaves`, `min_data_in_leaf`, and regularization to control overfitting.
+| Visual | Purpose | Source |
+|---|---|---|
+| <a href="docs/assets/architecture.svg"><img src="docs/assets/architecture.svg" alt="Research pipeline" width="320"></a> | Main research architecture | [SVG](docs/assets/architecture.svg) |
+| <a href="docs/assets/validation.svg"><img src="docs/assets/validation.svg" alt="Expanding-window split" width="320"></a> | Chronological split geometry | [SVG](docs/assets/validation.svg) |
+| <a href="docs/assets/data-lineage.svg"><img src="docs/assets/data-lineage.svg" alt="Data lineage" width="320"></a> | Data and artefact lineage | [SVG](docs/assets/data-lineage.svg) |
+| <a href="docs/assets/metric-panels.svg"><img src="docs/assets/metric-panels.svg" alt="Metric interpretation" width="320"></a> | Regression metric semantics | [SVG](docs/assets/metric-panels.svg) |
+| <a href="docs/assets/stack.svg"><img src="docs/assets/stack.svg" alt="Technology stack" width="320"></a> | Software layers | [SVG](docs/assets/stack.svg) |
+| <a href="docs/assets/foundation-governance.svg"><img src="docs/assets/foundation-governance.svg" alt="Foundation governance" width="320"></a> | Governance lifecycle | [SVG](docs/assets/foundation-governance.svg) |
+| <a href="docs/assets/palette.svg"><img src="docs/assets/palette.svg" alt="Chart palette" width="320"></a> | Chart colour contract | [SVG](docs/assets/palette.svg) |
 
-### XGBoost
+<details>
+<summary><strong>Open the visual conventions</strong></summary>
 
-XGBoost is a scalable gradient-boosted tree library with multiple tree methods, regularization controls, and a broad ecosystem. The project records the selected tree method and thread budget so comparisons remain interpretable.
+| Colour | Role | Use |
+|---|---|---|
+| Blue | Primary model / source | LightGBM, core package, source data |
+| Red | Secondary model / hard boundary | XGBoost, rejected or terminal state |
+| Green | Validated state | Successful validation, accepted workflow |
+| Yellow | Boundary / embargo | Temporal gap, review gate |
+| Orange | Caution / review | Risk stage and attention markers |
+| White | Canvas | Diagram backgrounds and report surfaces |
 
-### Fair comparison
+All diagrams include text labels so colour is not the only way to distinguish states. SVG source is preferred over raster screenshots because labels remain legible when enlarged.
+</details>
 
-Both models share identical train/validation row indices, numeric feature columns, target values, and scoring functions. Model-specific hyperparameters are not forced to have numerically identical values because the libraries expose different algorithms and parameter semantics.
+## Runtime and technology stack
 
-## Native reference kernels
+The logos are linked from upstream technology sources. The table describes each dependency's role in this repository; a logo is not a claim of sponsorship or endorsement.
 
-Rust 1.100.1 and C++20 implementations provide independently testable fold-boundary and metric primitives. Rust uses typed errors and parallel reductions. C++ uses standard containers and CMake. Neither native kernel trains LightGBM or XGBoost. This avoids pretending that adding languages automatically improves predictive quality.
+| Technology | Logo / link | Role in timber |
+|---|---|---|
+| Python | <a href="https://www.python.org/"><img alt="Python logo" src="https://cdn.simpleicons.org/python/3776AB" height="32"></a> | Primary runtime, package, CLI, API, training |
+| LightGBM | <a href="https://github.com/lightgbm-org/LightGBM"><img alt="LightGBM logo" src="https://raw.githubusercontent.com/lightgbm-org/LightGBM/main/docs/logo/LightGBM_logo_black_text.svg" height="32"></a> | Gradient-boosted tree baseline |
+| XGBoost | <a href="https://github.com/dmlc/xgboost"><img alt="XGBoost logo" src="https://xgboost.ai/images/logo/xgboost-logo-trimmed.png" height="32"></a> | Second tree-boosting baseline |
+| Rust | <a href="https://www.rust-lang.org/"><img alt="Rust logo" src="https://cdn.simpleicons.org/rust/000000" height="32"></a> | Native reference routines |
+| C++20 | <a href="https://isocpp.org/"><img alt="C++ logo" src="https://cdn.simpleicons.org/cplusplus/00599C" height="32"></a> | Native reference routines |
+| CMake | <a href="https://cmake.org/"><img alt="CMake logo" src="https://cdn.simpleicons.org/cmake/064F8C" height="32"></a> | C++ build and test orchestration |
+| Julia | <a href="https://julialang.org/"><img alt="Julia logo" src="https://cdn.simpleicons.org/julia/9558B2" height="32"></a> | Independent numeric and split audit |
+| Polars | <a href="https://pola.rs/"><img alt="Polars logo" src="https://cdn.simpleicons.org/polars/CD792C" height="32"></a> | Optional large-table ingestion |
+| Plotly | <a href="https://plotly.com/python/"><img alt="Plotly logo" src="https://cdn.simpleicons.org/plotly/3F4F75" height="32"></a> | Interactive HTML visual reports |
+| DuckDB | <a href="https://duckdb.org/">DuckDB documentation</a> | Analytical SQL over Parquet archives |
+| PyArrow | <a href="https://arrow.apache.org/">Apache Arrow project</a> | Columnar interchange and Parquet |
+| Optuna / SHAP | <a href="https://optuna.org/">Optuna</a> · <a href="https://shap.readthedocs.io/">SHAP</a> | Search and tree attribution |
 
-## Visual research artifacts
+<details>
+<summary><strong>Dependency profiles and installation weight</strong></summary>
 
-All vector charts are committed as editable SVG source. PNG previews are also generated for environments that do not render SVG. The visual system uses a white background and a restrained primary palette: blue for LightGBM, red for XGBoost, green for validation/training state, and yellow for embargo or caution. Grid lines are light neutral gray and labels are high contrast.
+| Profile | Includes | When to install |
+|---|---|---|
+| Core | NumPy, pandas, scikit-learn, LightGBM, XGBoost, Matplotlib, FastAPI | Standard modelling and governance |
+| dev | pytest, pytest-cov, Ruff, mypy, HTTPX | Testing and maintenance |
+| lakehouse | DuckDB, PyArrow, Polars | Large files and analytical archives |
+| research | Optuna, SHAP | Search and explanation |
+| visuals | Plotly | Interactive HTML charts |
+| full | lakehouse + research + visuals | Complete optional research environment |
 
-![Model comparison](docs/assets/architecture.svg)
+The full profile is intentionally heavy and includes several native or compiled dependencies. It is optional. Core imports do not load the full analytics stack.
+</details>
 
-![Temporal validation](docs/assets/validation.svg)
+## Installation profiles
 
-![Holdout timeline](docs/assets/palette.svg)
+Core development install:
+
+    python -m venv .venv
+    source .venv/bin/activate
+    python -m pip install --upgrade pip
+    python -m pip install -e ".[dev]"
+
+Full analytics install:
+
+    python -m pip install -e ".[dev,full]"
+
+The package requires Python 3.14 or newer. The Julia audit layer requires Julia 1.13 or newer. Rust and C++ reference tests are optional for Python-only users.
 
 ## Quick start
 
-```bash
-python3.14 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -e '.[dev]'
-python scripts/run_demo.py
-pytest --cov=timber --cov-report=term-missing
-```
+Run the default benchmark:
 
-Windows PowerShell:
+    timber benchmark --seed 20261224
 
-```powershell
-py -3.14 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -e ".[dev]"
-python scripts/run_demo.py
-pytest --cov=timber --cov-report=term-missing
-```
+Run the modular feature and diagnostic example:
 
-## API
+    python examples/research/feature_audit.py
 
-```bash
-uvicorn timber.api:app --host 127.0.0.1 --port 8000
-```
+Run the Westminster governance demonstration:
 
-- `GET /health` returns process health.
-- `GET /metadata` returns the active model manifest.
-- `POST /predict` validates and scores one feature record.
-- `POST /predict/batch` scores a bounded batch.
+    python examples/westminster_demo.py
 
-The demo API is not an authentication layer. Do not expose it publicly without TLS termination, authentication, request limits, observability, and a deployment-specific threat review.
+Initialise a local programme workspace:
 
-## Testing and quality
+    timber-foundation --database ./workspace.sqlite3 init
 
-The Python suite covers schema validation, feature engineering, metric edge cases, temporal split invariants, model serialization, and API request behavior. CI runs supported Python versions and independent native jobs. Native parity is a contract check, not a claim that the native implementations are already selected in production.
+Run the test suite:
 
-## Benchmark reporting
+    ruff check .
+    pytest --cov=timber --cov-report=term-missing
+    python scripts/check_folder_docs.py
 
-A benchmark report must include dataset fingerprint, source revision, package versions, machine metadata, seed, thread limits, fold manifest, per-fold metrics, pooled OOF metrics, final holdout metrics, timing distribution, and peak memory where measurable. The report should separate measured values from missing measurements. A missing measurement is not zero.
+Run Julia's independent numerical checks:
 
-## Documentation handbook
+    julia --project=native/julia -e 'using Pkg; Pkg.test()'
 
-The `docs/handbook/` directory contains detailed design notes covering research design, temporal splitting, metric policy, feature governance, model configuration, tuning, uncertainty, drift, explainability, API operations, artifact management, data quality, security, reproducibility, performance, visualization, deployment, failure modes, and glossary. These documents are engineering guidance and must be updated when behavior changes.
+Build and test the C++ reference routines:
 
-## Limitations
+    cmake -S native/cpp -B build/native -DCMAKE_BUILD_TYPE=Release
+    cmake --build build/native --parallel
+    ctest --test-dir build/native --output-on-failure
 
-- Synthetic data is not an external benchmark.
-- MAPE is unsuitable for many targets near zero; consider WAPE, sMAPE, MASE, or domain loss where appropriate.
-- The current dataset is single-series; grouped panel validation requires explicit entity semantics.
-- The API demo assumes a local trusted environment.
-- Rust/C++ kernels are reference implementations, not drop-in replacements for Python training.
-- Performance claims require pinned hardware and repeated measurements.
+## Source and directory map
 
-## Roadmap
+| Directory | Responsibility | Entry point |
+|---|---|---|
+| src/timber/data/ | Synthetic data, CSV loading, input contracts | [Data README](src/timber/data/README.md) |
+| src/timber/features/ | Calendar, lag, and rolling features | [Features README](src/timber/features/README.md) |
+| src/timber/evaluation/ | Metric and temporal validation interfaces | [Evaluation README](src/timber/evaluation/README.md) |
+| src/timber/diagnostics/ | Distribution drift and residual reports | [Diagnostics README](src/timber/diagnostics/README.md) |
+| src/timber/artifacts/ | SHA-256 evidence manifests | [Artifacts README](src/timber/artifacts/README.md) |
+| src/timber/experiments/ | Experiment profile validation and hashes | [Experiments README](src/timber/experiments/README.md) |
+| src/timber/foundation/ | Westminster governance reference workflow | [Foundation README](src/timber/foundation/README.md) |
+| src/timber/ | Public package interfaces and orchestration | [Package README](src/timber/README.md) |
+| native/rust/ | Rust reference routines | [Rust README](native/rust/README.md) |
+| native/cpp/ | C++20 / CMake reference routines | [C++ README](native/cpp/README.md) |
+| native/julia/ | Julia metric and temporal parity checks | [Julia README](native/julia/README.md) |
+| data/ | Synthetic fixture metadata and feature catalogue | [Data README](data/README.md) |
+| configs/experiments/ | Model and search profiles | [Config README](configs/experiments/README.md) |
+| docs/ | Handbooks, guides, schemas, references, SVGs | [Docs README](docs/README.md) |
+| tests/ | Python tests and governance contracts | [Tests README](tests/README.md) |
 
-1. Add panel-aware split strategies with entity-level leakage tests.
-2. Add WAPE, sMAPE, MASE, pinball loss, and weighted business loss.
-3. Add nested temporal hyperparameter search and an experiment budget ledger.
-4. Add probabilistic forecasting and interval calibration reports.
-5. Add model-card generation and data lineage manifests.
-6. Add optional ONNX/Treelite inference only after export parity is demonstrated.
-7. Add multi-platform native CI with sanitizers and Rust Miri.
-8. Add real dataset adapters only when redistribution rights are clear.
+Every project directory contains a local README describing its role and expected contents. CI checks that rule.
 
-## License
+## Westminster governance workspace
 
-MIT. Third-party packages remain under their respective licenses.
-
-## Engineering reference 01: Research design and benchmark governance
-
-**Purpose.** This section gives maintainers a compact decision record for research design and benchmark governance. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 02: Temporal splitting, rolling origin, and embargo gaps
-
-**Purpose.** This section gives maintainers a compact decision record for temporal splitting, rolling origin, and embargo gaps. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 03: Metric definitions, zero targets, and aggregation policy
-
-**Purpose.** This section gives maintainers a compact decision record for metric definitions, zero targets, and aggregation policy. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 04: Feature contracts, leakage controls, and point-in-time correctness
-
-**Purpose.** This section gives maintainers a compact decision record for feature contracts, leakage controls, and point-in-time correctness. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 05: LightGBM training, histogram growth, and reproducibility
-
-**Purpose.** This section gives maintainers a compact decision record for lightgbm training, histogram growth, and reproducibility. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 06: XGBoost training, objectives, and tree-method controls
-
-**Purpose.** This section gives maintainers a compact decision record for xgboost training, objectives, and tree-method controls. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 07: Nested tuning, search budgets, and selection bias
-
-**Purpose.** This section gives maintainers a compact decision record for nested tuning, search budgets, and selection bias. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 08: Residual analysis, intervals, and calibration limits
-
-**Purpose.** This section gives maintainers a compact decision record for residual analysis, intervals, and calibration limits. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 09: Data drift, concept drift, and monitoring triggers
-
-**Purpose.** This section gives maintainers a compact decision record for data drift, concept drift, and monitoring triggers. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 10: Feature importance, SHAP, and explanation caveats
-
-**Purpose.** This section gives maintainers a compact decision record for feature importance, shap, and explanation caveats. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 11: API lifecycle, schema validation, and operational controls
-
-**Purpose.** This section gives maintainers a compact decision record for api lifecycle, schema validation, and operational controls. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 12: Artifact manifests, checksums, and model promotion
-
-**Purpose.** This section gives maintainers a compact decision record for artifact manifests, checksums, and model promotion. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 13: Data quality dimensions and validation gates
-
-**Purpose.** This section gives maintainers a compact decision record for data quality dimensions and validation gates. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 14: Threat model, dependency hygiene, and API hardening
-
-**Purpose.** This section gives maintainers a compact decision record for threat model, dependency hygiene, and api hardening. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 15: Seeds, deterministic settings, environment capture, and reruns
-
-**Purpose.** This section gives maintainers a compact decision record for seeds, deterministic settings, environment capture, and reruns. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 16: CPU, memory, concurrency, and benchmark protocol
-
-**Purpose.** This section gives maintainers a compact decision record for cpu, memory, concurrency, and benchmark protocol. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 17: Research-grade figures, chart grammar, and accessible palettes
-
-**Purpose.** This section gives maintainers a compact decision record for research-grade figures, chart grammar, and accessible palettes. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 18: Container, process, health checks, and deployment readiness
-
-**Purpose.** This section gives maintainers a compact decision record for container, process, health checks, and deployment readiness. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 19: Failure taxonomy, recovery behavior, and incident records
-
-**Purpose.** This section gives maintainers a compact decision record for failure taxonomy, recovery behavior, and incident records. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-
-## Engineering reference 20: Glossary and naming conventions
-
-**Purpose.** This section gives maintainers a compact decision record for glossary and naming conventions. It links implementation, validation, and reporting rather than treating documentation as a substitute for tests.
-
-### Required invariants
-
-- The data contract is explicit and versioned.
-- Time ordering is checked before any split or lag operation.
-- Training-only statistics are fitted on training data, then applied forward.
-- Validation and holdout data do not influence preprocessing fit state.
-- Model artifacts include a checksum and a schema fingerprint.
-- Any metric change updates unit tests and the benchmark protocol.
-
-### Failure handling
-
-A failed invariant must stop the affected stage with a descriptive error. Silent row dropping, automatic sorting without an audit record, or silently coercing invalid target values is not acceptable. Recovery should be explicit, logged, and reproducible.
-
-### Evidence expected
-
-A maintainer should be able to inspect the configuration, data manifest, split manifest, per-fold output, model manifest, and test output and reconstruct the experiment without relying on an undocumented interactive session.
-
-### Review prompts
-
-1. What could leak information from the future?
-2. Which assumption changes between single-series and panel data?
-3. What is the operational cost of a false positive or large residual?
-4. Which measurement would disprove the current recommendation?
-5. Is the conclusion still valid if one temporal fold is removed?
-
-## Maintainer reference 01: Experiment identity
-
-A run is identified by source revision, immutable data digest, configuration digest, environment snapshot, seed, and a unique run identifier. Two runs with different split boundaries are different experiments even when their estimator parameters are identical. Store these identifiers in every report and prediction artifact.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 02: Dataset fingerprinting
-
-Hash the exact bytes of the source dataset and separately hash the canonicalized feature matrix. The first hash proves which input file was used; the second helps detect changes caused by parsing, type coercion, feature ordering, or preprocessing. Neither hash establishes that the data is correct or licensed for redistribution.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 03: Prediction horizon
-
-Define whether a timestamp refers to the beginning or end of a prediction interval. A daily target for date t can represent demand during t, demand during t+1, or a trailing interval. Ambiguous target alignment makes a temporal benchmark uninterpretable.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 04: Feature availability
-
-For every dynamic feature, record the latest timestamp at which the value becomes observable. A feature may have a timestamp earlier than the target and still be unavailable at prediction time due to delayed reporting, late-arriving events, or backfilled corrections.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 05: Target construction
-
-Document aggregation windows, timezone, missing-day behavior, returns, cancellations, and revisions. The target definition must be stable across train, validation, and holdout windows. If historical labels are revised, record the vintage used for each experiment.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 06: Seasonality
-
-Inspect weekly, monthly, annual, and event-driven patterns before choosing validation windows. A fold width that is shorter than the dominant cycle can produce misleadingly optimistic or unstable estimates. Seasonal-naive baselines should be included where the data supports them.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 07: Panel data
-
-For multiple stores, products, devices, or regions, specify whether generalization is temporal, cross-sectional, or both. A global temporal split can still leak entity-specific information if future observations from an entity are present in training through another joined table.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 08: Embargo selection
-
-Choose a gap based on target overlap, label delay, feature lookback, and operational latency. A fourteen-row gap is only a default for the demonstration dataset. It must be translated into calendar time when observations are irregular.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 09: Window selection
-
-The validation width should approximate the operational forecast horizon or a meaningful evaluation period. Longer windows smooth short-term variance but can hide regime-specific failure. Short windows reveal local behavior but increase metric variance.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 10: Metric aggregation
-
-Report the mean and dispersion across folds, pooled out-of-fold metrics, and the final holdout separately. Mean fold MAE weights folds equally; pooled MAE weights observations equally. These values answer different questions and should not be conflated.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 11: MAPE limitations
-
-MAPE can become arbitrarily large near zero and is asymmetric in practical interpretation. Excluding zero targets is not a complete remedy. Consider WAPE, sMAPE, MASE, pinball loss, or a domain-specific cost function when they better represent the decision.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 12: Baseline models
-
-A gradient-boosted model should be compared with simple baselines such as last value, seasonal naive, rolling mean, and a regularized linear model. If a sophisticated estimator cannot beat a transparent baseline, investigate the features and target before increasing model complexity.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 13: Hyperparameter budget
-
-Record the number of trials, search space, early-stopping policy, and compute budget. Repeatedly selecting on the same folds can overfit the validation process. Nested temporal validation or a separate tuning period is appropriate for higher-stakes model selection.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 14: Early stopping
-
-For each fold, use only that fold’s validation segment for early stopping. Never pass the final holdout as an evaluation set during training. Record the selected iteration per fold and define how the final refit iteration is chosen.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 15: Randomness
-
-Fix random seeds where supported, but do not assume all operations become deterministic. Parallel histogram construction, floating-point reductions, and hardware-specific kernels may produce small numerical differences. Report tolerances rather than demanding bitwise equality without evidence.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 16: Thread management
-
-Avoid oversubscribing CPU cores by combining estimator-level threads, BLAS threads, joblib workers, and API workers without a budget. Record thread limits and benchmark both throughput and tail latency under the intended concurrency pattern.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 17: Memory management
-
-Track dataset size, feature matrix dtype, model size, peak resident memory, and prediction batch size. A model that is accurate but cannot fit the deployment memory budget is not an operationally valid champion.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 18: Residual analysis
-
-Plot residuals against time, prediction level, key features, and entity identifiers. Inspect autocorrelation, heteroscedasticity, tail quantiles, and regime-specific bias. A single average metric can hide systematic underprediction during peaks.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 19: Model explanation
-
-Gain-based feature importance and permutation importance are not causal explanations. Correlated features can divide or distort importance. SHAP values describe model attribution under a background distribution and should be accompanied by scope and stability caveats.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 20: Drift monitoring
-
-Monitor input schema changes, missingness, feature distributions, prediction distributions, and delayed outcome metrics. Distinguish covariate drift from concept drift. A distribution shift does not automatically mean model quality has degraded, and stable inputs do not guarantee stable target relationships.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 21: Alert design
-
-An alert should have a named owner, threshold rationale, persistence window, severity, and response playbook. Avoid alerting on every small metric fluctuation. Compare monitored values with a reference window and account for seasonal cycles.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 22: Artifact integrity
-
-Store model files with SHA-256 checksums, feature schema, library versions, training timestamp, source revision, and data digest. Load artifacts only from trusted locations. Do not deserialize arbitrary untrusted pickle files.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 23: API contracts
-
-Validate feature names, types, finite values, and maximum batch size. Reject unknown or missing columns rather than guessing. Include a model version in responses and expose health separately from readiness.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 24: API security
-
-The local demo is not a public production service. Production deployments require authentication, TLS, request limits, safe logging, dependency updates, secrets management, network restrictions, and an operational owner.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 25: Logging policy
-
-Log run identifiers, request IDs, model versions, latency, and status. Avoid logging raw personal or commercially sensitive feature values unless the data governance policy explicitly permits it. Define retention and access controls.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 26: Deployment readiness
-
-A deployable artifact needs a rollback path, readiness probe, startup validation, resource limits, version pinning, and a documented compatibility matrix. A passing local test suite does not prove a container will behave correctly in every cluster.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 27: Performance measurement
-
-Measure cold start, warm inference latency, batch throughput, fit duration, peak memory, and artifact size. Use repeated runs, warm-up, stable hardware, fixed thread counts, and report median plus interquartile range.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 28: Statistical uncertainty
-
-Fold scores are dependent because expanding training sets overlap. Do not treat fold metrics as independent identically distributed samples for naive confidence intervals. Use appropriate block bootstrap or repeated-origin methods when uncertainty estimates are needed.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 29: Benchmark validity
-
-A benchmark is valid only relative to its data, task definition, split strategy, metrics, hardware, and software versions. A leaderboard number without those details is not a reproducible result.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 30: Change management
-
-Any change to feature code, target construction, split policy, metric implementation, or dependency major version should trigger a new experiment identity and regression tests. Preserve historical artifacts so changes can be compared.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 31: Release discipline
-
-A release candidate should pass Python tests, lint, type checks, native tests, packaging checks, documentation links, and artifact integrity checks. Publish only after the repository state and version tag are immutable.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
-## Maintainer reference 32: Research integrity
-
-Do not claim superiority from a synthetic benchmark, a single holdout, or an unreported hyperparameter search. State uncertainty, disclose failed experiments, and separate measured evidence from hypotheses.
-
-### Practical verification
-
-- Define the assumption in configuration or documentation.
-- Add a deterministic test for the boundary condition.
-- Record the command and environment used to run the test.
-- Include the result in the run manifest or CI summary.
-- Review the effect on both model families and the final inference contract.
-
-### Interpretation note
-
-This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
----
-
-## Westminster Temporal Trust Foundation workspace
-
-The repository includes a separate governance reference module under `timber.foundation`. It is designed as a control plane for programme administration, not as a claim that a legal trust or company has been incorporated. The software does not hold funds, provide fiduciary services, issue payments, or execute contracts.
-
-![Westminster governance workflow](docs/assets/foundation-governance.svg)
-
-### Governance lifecycle
-
-A programme is registered with a reporting period, currency, budget ceiling, per-award limit, permitted categories, and active status. Applications progress through a risk-based approval path. The policy can require programme, finance, risk, and trustee decisions. Submitters cannot review their own applications; conflicted reviewers must abstain; a single reviewer cannot satisfy multiple approval stages.
-
-Revision requests return to the original applicant without deleting the earlier decision record. Budget amendments are separate workflows and require independent finance-controller and trustee approval. Final application approval checks total approved commitments inside a SQLite write transaction.
-
-The audit journal records state-changing events as canonical JSON with UTC timestamps, previous-event hashes, and SHA-256 digests. SQLite triggers prevent ordinary updates and deletes to event and decision records. This is **tamper-evident, not tamper-proof**: a privileged database administrator could still rewrite the underlying file and its controls. Production use requires signed exports, separately administered immutable storage, identity management, and recovery procedures.
-
-### Architecture diagram
-
-![Timber layered technology architecture](docs/assets/stack.svg)
-
-### Installation profiles
-
-The full analytics profile is substantial and deliberately optional. Core users do not need to download all data-engineering and research packages.
-
-```bash
-# Core modelling and governance workflow
-python -m pip install -e ".[dev]"
-
-# Full analytics, tuning, explainability and visualisation stack
-python -m pip install -e ".[dev,full]"
-```
-
-The full extra adds Polars, PyArrow, DuckDB, Optuna, SHAP, and Plotly. These are connected to dedicated modules rather than imported at package startup:
-
-| Module | Function |
-|---|---|
-| `timber.polars_bridge` | CSV ingestion and point-in-time quality checks with Polars |
-| `timber.warehouse` | Parquet audit archive and DuckDB analytical queries |
-| `timber.tuning` | Optuna search using expanding-window validation and an embargo gap |
-| `timber.explainability` | SHAP tree-attribution summaries |
-| `timber.visualization` | Interactive Plotly governance views |
-| `timber.foundation.reporting` | Static Matplotlib budget and proposal reports |
-
-### Westminster command line
-
-```bash
-timber-foundation --database ./workspace.sqlite3 init
-timber-foundation --database ./workspace.sqlite3 register-program \
-  --program-id community-2027 --name "Community Research" --period 2027 \
-  --budget-limit 250000 --max-single-award 50000 --currency USD \
-  --categories research,education,community
-timber-foundation --database ./workspace.sqlite3 verify-audit
-timber-foundation --database ./workspace.sqlite3 report --program-id community-2027
-timber-foundation --database ./workspace.sqlite3 dashboard \
-  --program-id community-2027 --output artifacts/westminster.png
-```
-
-The full service-layer walkthrough is in [examples/westminster_demo.py](examples/westminster_demo.py). The reporting API is read-only. It deliberately does not expose unauthenticated proposal-approval or budget-mutation endpoints.
-
-### Technology marks and attribution
+The foundation package is intentionally separate from model training. Its local workflow demonstrates programme registration, category allowlists, per-award caps, risk-based review stages, submitter separation, conflicts and abstention, revision history, independent finance/trustee budget amendments, committed-budget checks, and a SHA-256-linked audit journal.
 
 <div align="center">
-<a href="https://www.python.org/"><img alt="Python" src="https://cdn.simpleicons.org/python/3776AB" height="38"></a>
-<a href="https://github.com/lightgbm-org/LightGBM"><img alt="LightGBM" src="https://raw.githubusercontent.com/lightgbm-org/LightGBM/main/docs/logo/LightGBM_logo_black_text.svg" height="38"></a>
-<a href="https://github.com/dmlc/xgboost"><img alt="XGBoost" src="https://xgboost.ai/images/logo/xgboost-logo-trimmed.png" height="38"></a>
-<a href="https://www.sqlite.org/"><img alt="SQLite" src="https://cdn.simpleicons.org/sqlite/003B57" height="38"></a>
-<a href="https://duckdb.org/">DuckDB</a>
-<a href="https://arrow.apache.org/"><img alt="Apache Arrow" src="https://arrow.apache.org/img/arrow-logo_horizontal_black-txt_white-bg.svg" height="38"></a>
-<a href="https://plotly.com/python/"><img alt="Plotly" src="https://cdn.simpleicons.org/plotly/3F4F75" height="38"></a> <a href="https://pola.rs/"><img alt="Polars" src="https://raw.githubusercontent.com/pola-rs/polars-static/master/logos/polars_logo_blue.svg" height="38"></a> <a href="https://optuna.org/"><img alt="Optuna" src="https://raw.githubusercontent.com/optuna/optuna/master/docs/image/optuna-logo.png" height="38"></a>
-<a href="https://www.rust-lang.org/"><img alt="Rust" src="https://cdn.simpleicons.org/rust/000000" height="38"></a>
-<a href="https://isocpp.org/"><img alt="C++" src="https://cdn.simpleicons.org/cplusplus/00599C" height="38"></a>
+  <a href="docs/assets/foundation-governance.svg"><img src="docs/assets/foundation-governance.svg" alt="Westminster governance workflow" width="96%"></a>
 </div>
 
-Third-party marks remain the property of their respective owners. Display does not imply endorsement. Simple Icons is a catalogue, not a blanket licence for every included mark; individual icon terms must be checked before redistribution. See [docs/ASSET_POLICY.md](docs/ASSET_POLICY.md). The project diagrams are original SVG source files, not stock images.
+| Capability | Implemented boundary |
+|---|---|
+| Programme and proposal records | SQLite transactional service |
+| Review path | Programme, finance, risk, trustee roles |
+| Conflicts | Declared before decision; conflicted reviewer abstains |
+| Revision | Original applicant resubmits; decision history retained |
+| Budget amendment | Independent finance and trustee decisions |
+| Commitment ceiling | Checked atomically on final approval |
+| Audit | Canonical JSON events linked with SHA-256 hashes |
+| Reporting | Read-only FastAPI routes and Matplotlib / Plotly reports |
 
-### Foundation documentation
+The audit chain is tamper-evident, not tamper-proof. It does not prove who made a declaration, whether a statement is true, or whether money moved. This is not a legal trust administration system, a bank, a payment processor, or a fiduciary service. Live use would require legal review, identity and authorisation systems, signed independent archives, privacy controls, backups, monitoring, and reconciliation with authoritative financial records.
 
-- [Governance architecture and delegation model](docs/handbook/21_foundation_governance.md)
-- [Audit, data integrity, and records policy](docs/handbook/22_audit_and_records.md)
-- [Foundation operations guide](docs/guides/foundation_operations.md)
+## Documentation and citation
+
+| Resource | Scope |
+|---|---|
+| [Handbooks](docs/handbook/README.md) | Design principles, validation, controls, and operational policy |
+| [Guides](docs/guides/README.md) | Installation and repeatable workflows |
+| [References](docs/REFERENCES.md) | Research papers and method citations |
+| [Asset policy](docs/ASSET_POLICY.md) | Logo sources, licenses, and trademark boundaries |
+| [Citation metadata](CITATION.cff) | Machine-readable citation information |
+| [Changelog](CHANGELOG.md) | Versioned engineering milestone history |
+
+To cite this repository, use the metadata in CITATION.cff. Algorithm and methodology references are listed in docs/REFERENCES.md.
+
+## README interaction model
+
+This page uses linked visual assets, anchor navigation, comparison tables, and collapsible sections. GitHub renders Markdown and safe HTML but does not execute arbitrary JavaScript embedded in a README. The actual interactive research charts are generated as Plotly HTML by the optional visualization module; open those report files in a browser after generating them. Static SVG diagrams remain directly zoomable and have links to their source.
+
+## Asset and license notes
+
+The repository source is MIT-licensed. Third-party libraries and vendor marks keep their own licenses and trademark terms. Simple Icons is a catalogue, not a blanket license for every brand mark it contains; individual icon terms must be checked before redistribution. Remote marks are used for identification, not endorsement. The Timber mark and diagrams in docs/assets are original project artwork. See [the complete asset policy](docs/ASSET_POLICY.md).
+
+## Current limitations
+
+- Included benchmark datasets are synthetic.
+- Panel fixtures are present, but the default trainer is a single-series workflow.
+- The inference API includes an explicit demo fallback and does not claim that a production model artifact is loaded.
+- The governance API is read-only; privileged mutation is performed through the local service layer.
+- Audit hashes detect many accidental or partial edits but are not a substitute for digital signatures and independent storage.
+- Performance claims require measured hardware, repeatable runs, and disclosed configurations.
+
+## Release
+
+Current engineering version: **0.2.2.1** · 24 December 2026.
+
+See [CHANGELOG.md](CHANGELOG.md) for the dated milestone sequence.
