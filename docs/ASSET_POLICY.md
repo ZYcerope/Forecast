@@ -1,40 +1,37 @@
-# Third-party technology marks and visual assets
+# Visual asset, licensing, and trademark policy
 
-## Project-created visual assets
+## Project-created artwork
 
-The workflow diagrams in `docs/assets/` are original SVG source authored for this repository. They use a white background, accessible text labels, and a limited blue, red, green, yellow, and orange palette. They do not contain third-party photography or modified vendor marks.
+The Timber mark and diagrams in docs/assets are original SVG sources authored for this repository. Their source files are included in this MIT-licensed code repository. They use a white canvas, readable labels, and the blue/red/green/yellow/orange project palette. No stock photography is required.
 
-## Upstream technology marks
+## Third-party technology marks
 
-README marks are used only to identify upstream technologies that the code integrates with. They do not imply sponsorship, certification, partnership, endorsement, or official status. Their names, logos, and trademarks remain the property of their respective owners.
+The README displays remote marks to identify the upstream technologies used by the project. The images are not copied into this repository, edited, or presented as project-owned logos. A mark's presence does not imply sponsorship, certification, partnership, or endorsement.
 
-The repository intentionally uses text-only links for some technologies where the upstream mark has especially specific usage rules. In particular, DuckDB is identified by its name and a link to its documentation, not by embedding its graphical mark.
-
-| Technology | Asset source | Notes |
+| Mark | Source | Treatment |
 |---|---|---|
-| Python | [Simple Icons](https://simpleicons.org/) | External icon catalogue; not a substitute for Python trademark guidance |
-| LightGBM | [Official LightGBM repository](https://github.com/lightgbm-org/LightGBM/tree/master/docs/logo) | Upstream project moved to the lightgbm-org organisation; use current official logo asset |
-| XGBoost | [XGBoost website](https://xgboost.ai/) | Official project site asset |
-| Apache Arrow | [Visual identity guide](https://arrow.apache.org/visual_identity/) | Official light-theme SVG used without modification |
-| Polars | [Official logo repository](https://github.com/pola-rs/polars-static/tree/master/logos) | The Polars project asks projects using its mark to link to its organisation or website and use the official logo |
-| Optuna | [Official repository](https://github.com/optuna/optuna) | Logo is from the upstream repository; Optuna and its logo are trademarks of Preferred Networks, Inc. |
-| Plotly | [Simple Icons](https://simpleicons.org/) | External icon catalogue |
-| Rust and C++ | [Simple Icons](https://simpleicons.org/) | External icon catalogue |
+| Python | Simple Icons CDN | Remote icon; Python trademark rules still apply |
+| LightGBM | Official LightGBM repository | Remote upstream SVG, unmodified |
+| XGBoost | Official XGBoost site | Remote upstream image, unmodified |
+| Julia | Simple Icons CDN | Remote icon; Julia name and mark remain upstream property |
+| Rust | Simple Icons CDN | Remote icon; consult Rust media guidance |
+| C++ | Simple Icons CDN | Remote icon; C++ is a registered mark of the C++ Alliance |
+| CMake | Simple Icons CDN | Remote icon; CMake and Kitware marks remain upstream property |
+| Polars | Simple Icons CDN | Remote icon; link to the Polars project |
+| Plotly | Simple Icons CDN | Remote icon; Plotly marks remain upstream property |
 
-## Important licensing and trademark boundaries
+Simple Icons is a CC0-licensed catalogue, but that does not mean every individual icon is CC0. The catalogue's disclaimer explicitly directs users to check the licence data for each mark and to remember separate copyright and trademark rights. Before redistributing any third-party mark locally, review its current source-specific terms and record the permission or licence.
 
-Simple Icons is a catalogue, not a blanket licence for every brand mark it contains. Its disclaimer explains that the collection licence does not automatically apply to every included logo. Review the individual upstream terms before redistribution.
+The repository's diagrams and Timber mark are separate from those vendor marks. They are not derived from or intended to imitate any upstream brand.
 
-Apache Arrow publishes a specific visual identity guide. Use its official marks without distorting proportions, changing logo construction, or adding elements. DuckDB publishes a separate trademark guide; use a plain-text reference here to avoid implying a DuckDB partnership or official relationship. Optuna's brand guidelines require an attribution that its logo and marks are trademarks of Preferred Networks, Inc.
+## Reference sources
 
-The project does not claim ownership of any upstream visual mark. Remote images are hot-linked for identification; the repository does not bundle or relicense those upstream brand assets. Remove a remote mark and use a plain-text technology link if its usage terms change or become unclear.
-
-## Reference pages
-
-- [Simple Icons disclaimer](https://simpleicons.org/)
-- [Apache Arrow visual identity](https://arrow.apache.org/visual_identity/)
-- [DuckDB brand assets](https://duckdb.org/design/)
-- [DuckDB trademark usage](https://duckdb.org/trademark_guidelines)
-- [Polars official logos](https://github.com/pola-rs/polars-static/tree/master/logos)
-- [Optuna brand guidelines](https://optuna.org/assets/Optuna-Brand-Guidelines.pdf)
-- [LightGBM official repository](https://github.com/lightgbm-org/LightGBM)
+- [Simple Icons disclaimer and licence notes](https://github.com/simple-icons/simple-icons/blob/develop/DISCLAIMER.md)
+- [Python logo and trademark guidance](https://www.python.org/community/logos/)
+- [LightGBM official repository and licence](https://github.com/lightgbm-org/LightGBM)
+- [XGBoost official repository and Apache 2.0 licence](https://github.com/dmlc/xgboost)
+- [Julia language repository and MIT licence](https://github.com/JuliaLang/julia)
+- [Rust media guide](https://www.rust-lang.org/policies/media-guide)
+- [CMake project](https://cmake.org/)
+- [Polars project](https://pola.rs/)
+- [Plotly project](https://plotly.com/python/)

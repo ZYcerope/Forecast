@@ -7,6 +7,7 @@ from typing import Any
 from fastapi import FastAPI,HTTPException,Query
 from .engine import FoundationEngine
 from .models import GovernanceError
+from timber import __version__
 
 def _safe(value: Any):
     if isinstance(value,Decimal): return str(value)
@@ -17,11 +18,11 @@ def _safe(value: Any):
     return value
 
 def create_foundation_app(engine: FoundationEngine)->FastAPI:
-    app=FastAPI(title="Timber | Westminster governance reports",version="0.3.0",
+    app=FastAPI(title="Timber | Westminster governance reports",version=__version__,
         description="Read-only reporting; not a banking or payment API.")
     @app.get("/health")
     def health():
-        return {"status":"ok","service":"timber-foundation"}
+        return {"status":"ok","service":"timber-foundation","version":__version__}
     @app.get("/programmes/{program_id}/report")
     def report(program_id: str):
         try: return _safe(engine.programme_report(program_id))

@@ -1,9 +1,20 @@
 cff-version: 1.2.0
 message: "Please cite the repository and release version when reusing this work."
-title: "timber: Time-aware tabular regression research"
+title: "timber: Time-aware tabular regression research and validation"
 authors:
   - family-names: ZYcerope
-version: 0.2.0
+version: 0.2.2.1
 date-released: 2026-12-24
 repository-code: "https://github.com/ZYcerope/timber"
 license: MIT
+keywords:
+  - time series
+  - tabular regression
+  - LightGBM
+  - XGBoost
+  - temporal validation
+  - reproducible research
+abstract: >-
+  A research-oriented Python framework for time-aware tabular regression,
+  chronological model evaluation, diagnostics, and reproducible artefact
+  records, with optional native numerical reference implementations.

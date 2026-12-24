@@ -8,9 +8,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "${{ matrix.python-version }}", cache: pip}
+        with:
+          python-version: "${{ matrix.python-version }}"
+          cache: pip
       - run: python -m pip install --upgrade pip
       - run: pip install -e '.[dev]'
+      - run: python scripts/check_folder_docs.py
       - run: ruff check .
       - run: pytest --cov=timber --cov-report=term-missing
   rust:
@@ -26,7 +29,14 @@ jobs:
       - run: cmake -S native/cpp -B build/native -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build/native --parallel
       - run: ctest --test-dir build/native --output-on-failure
-
+  julia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.13"
+      - run: julia --project=native/julia -e 'using Pkg; Pkg.test()'
   full-optional-stack:
     runs-on: ubuntu-latest
     steps:

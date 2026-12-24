@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "timber"
-version = "0.3.0"
+version = "0.2.2.1"
 description = "Time-aware tabular regression research with LightGBM and XGBoost."
 readme = "README.md"
 requires-python = ">=3.14"
