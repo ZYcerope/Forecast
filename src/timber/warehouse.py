@@ -60,7 +60,6 @@ def export_audit_parquet(
     schema = _audit_schema(pa)
     temporary_path: Path | None = None
     offset = 0
-    exported = 0
 
     try:
         with tempfile.NamedTemporaryFile(
@@ -84,11 +83,10 @@ def export_audit_parquet(
                 writer.write_table(table, row_group_size=page_size)
                 page_count = len(page)
                 offset += page_count
-                exported += page_count
                 if page_count < page_size:
                     break
 
-        with temporary_path.open("rb") as stream:
+        with temporary_path.open("rb+") as stream:
             os.fsync(stream.fileno())
         temporary_path.replace(target)
         return target
