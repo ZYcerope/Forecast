@@ -6,8 +6,10 @@ provide fiduciary services, move money, or attest to legal incorporation.
 from __future__ import annotations
 import hashlib
 import json
+import os
 import re
 import sqlite3
+import stat
 import uuid
 from contextlib import closing,contextmanager
 from datetime import UTC,datetime
@@ -25,7 +27,8 @@ def _now()->str:
     return datetime.now(UTC).isoformat(timespec="microseconds")
 
 def _canonical(value: Any)->str:
-    return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False)
+    """Serialise audit payloads deterministically and reject NaN and Infinity."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
 def _identity(value: str,field: str)->str:
     if not isinstance(value,str) or not value.strip() or len(value.strip())>80:
@@ -38,13 +41,17 @@ def _text(value: str,field: str,limit: int=2000)->str:
     return value.strip()
 
 def _money(value: Any,field: str="amount")->Decimal:
+    """Parse a cent-precision decimal without leaking Decimal context exceptions."""
     try:
-        amount=Decimal(str(value))
-    except (InvalidOperation,TypeError,ValueError) as exc:
-        raise GovernanceError(f"{field} must be a decimal amount") from exc
-    if not amount.is_finite() or amount<=0 or amount.quantize(Decimal("0.01"))!=amount:
-        raise GovernanceError(f"{field} must be positive, finite, and use at most two decimals")
-    return amount.quantize(Decimal("0.01"))
+        amount = Decimal(str(value))
+        if not amount.is_finite() or amount <= 0:
+            raise GovernanceError(f"{field} must be positive and finite")
+        rounded = amount.quantize(Decimal("0.01"))
+    except (InvalidOperation, TypeError, ValueError, OverflowError) as exc:
+        raise GovernanceError(f"{field} must be a finite decimal amount") from exc
+    if rounded != amount:
+        raise GovernanceError(f"{field} must use at most two decimal places")
+    return rounded
 
 def _currency(value: str)->str:
     if not isinstance(value,str) or not _CURRENCY.fullmatch(value):
@@ -56,21 +63,45 @@ class FoundationEngine:
 
     def __init__(self,database: str|Path="westminster-foundation.sqlite3",
                  *,policy: GovernancePolicy|None=None):
-        raw=str(database)
-        self._memory=raw==":memory:"
-        self._dsn=(f"file:timber-{uuid.uuid4().hex}?mode=memory&cache=shared"
-                   if self._memory else str(Path(raw).expanduser().resolve()))
-        self.policy=policy or GovernancePolicy()
-        if not self._memory:
-            Path(self._dsn).parent.mkdir(parents=True,exist_ok=True)
-        self._keeper=self._connect() if self._memory else None
+        raw = str(database)
+        self._memory = raw == ":memory:"
+        if self._memory:
+            self._dsn = f"file:timber-{uuid.uuid4().hex}?mode=memory&cache=shared"
+        else:
+            supplied = Path(raw).expanduser()
+            if supplied.name in {"", ".", ".."} or supplied.is_symlink():
+                raise GovernanceError("database path must be a regular non-symlink file")
+            parent = supplied.parent.resolve()
+            parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            database_path = parent / supplied.name
+            flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_CLOEXEC", 0)
+            flags |= getattr(os, "O_NOFOLLOW", 0)
+            descriptor = None
+            try:
+                descriptor = os.open(database_path, flags, 0o600)
+                if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                    raise GovernanceError("database path must reference a regular file")
+                if os.name == "posix":
+                    os.fchmod(descriptor, stat.S_IRUSR | stat.S_IWUSR)
+            except OSError as exc:
+                raise GovernanceError(
+                    "database file cannot be opened safely; check path, permissions, and symlinks"
+                ) from exc
+            finally:
+                if descriptor is not None:
+                    os.close(descriptor)
+            self._dsn = str(database_path)
+        self.policy = policy or GovernancePolicy()
+        self._keeper = self._connect() if self._memory else None
         self._initialize()
 
     def _connect(self)->sqlite3.Connection:
         db=sqlite3.connect(self._dsn,uri=self._memory,timeout=30,isolation_level=None)
-        db.row_factory=sqlite3.Row
+        db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA busy_timeout=30000")
+        db.execute("PRAGMA trusted_schema=OFF")
+        db.execute("PRAGMA secure_delete=ON")
         return db
 
     @contextmanager
@@ -472,17 +503,36 @@ class FoundationEngine:
         return [{**dict(row),"payload":json.loads(row["payload_json"])} for row in rows]
 
     def verify_audit_chain(self)->AuditVerification:
+        """Verify the append-only journal in bounded batches."""
+        previous = _GENESIS
+        checked = 0
+        expected_sequence = 1
         with closing(self._connect()) as db:
-            rows=db.execute("SELECT * FROM audit_events ORDER BY sequence").fetchall()
-        previous=_GENESIS
-        checked=0
-        for sequence,row in enumerate(rows,start=1):
-            event={"event_id":row["event_id"],"event_type":row["event_type"],
-                "aggregate_id":row["aggregate_id"],"payload_json":row["payload_json"],
-                "occurred_at":row["occurred_at"],"previous_hash":row["previous_hash"]}
-            digest=hashlib.sha256(_canonical(event).encode()).hexdigest()
-            if row["sequence"]!=sequence or row["previous_hash"]!=previous or row["event_hash"]!=digest:
-                return AuditVerification(False,checked,previous,sequence,"sequence or hash mismatch")
-            previous=row["event_hash"]
-            checked+=1
-        return AuditVerification(True,checked,previous)
+            cursor = db.execute("SELECT * FROM audit_events ORDER BY sequence")
+            while True:
+                rows = cursor.fetchmany(2048)
+                if not rows:
+                    break
+                for row in rows:
+                    event = {
+                        "event_id": row["event_id"],
+                        "event_type": row["event_type"],
+                        "aggregate_id": row["aggregate_id"],
+                        "payload_json": row["payload_json"],
+                        "occurred_at": row["occurred_at"],
+                        "previous_hash": row["previous_hash"],
+                    }
+                    try:
+                        digest = hashlib.sha256(_canonical(event).encode("utf-8")).hexdigest()
+                    except (TypeError, ValueError):
+                        return AuditVerification(False, checked, previous, expected_sequence, "invalid audit payload")
+                    if (
+                        row["sequence"] != expected_sequence
+                        or row["previous_hash"] != previous
+                        or row["event_hash"] != digest
+                    ):
+                        return AuditVerification(False, checked, previous, expected_sequence, "sequence or hash mismatch")
+                    previous = row["event_hash"]
+                    checked += 1
+                    expected_sequence += 1
+        return AuditVerification(True, checked, previous)

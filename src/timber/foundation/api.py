@@ -1,41 +1,132 @@
-"""Read-only reporting API; mutation requires a separate authenticated control plane."""
+"""Authenticated, read-only governance reporting API."""
 from __future__ import annotations
-from dataclasses import asdict,is_dataclass
+
+import hmac
+import re
+from dataclasses import asdict, is_dataclass
 from decimal import Decimal
 from enum import Enum
 from typing import Any
-from fastapi import FastAPI,HTTPException,Query
+
+from fastapi import Depends, FastAPI, HTTPException, Path as PathParam, Query, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
 from .engine import FoundationEngine
-from .models import GovernanceError
+from .models import GovernanceError, NotFoundError
 from timber import __version__
 
-def _safe(value: Any):
-    if isinstance(value,Decimal): return str(value)
-    if isinstance(value,Enum): return value.value
-    if is_dataclass(value): return _safe(asdict(value))
-    if isinstance(value,dict): return {key:_safe(item) for key,item in value.items()}
-    if isinstance(value,list): return [_safe(item) for item in value]
+_TOKEN = re.compile(r"^[A-Za-z0-9_-]{32,256}$")
+_IDENTIFIER = r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$"
+
+
+def _safe(value: Any) -> Any:
+    """Convert domain values into JSON-safe primitives."""
+    if isinstance(value, Decimal):
+        return str(value)
+    if isinstance(value, Enum):
+        return value.value
+    if is_dataclass(value):
+        return _safe(asdict(value))
+    if isinstance(value, dict):
+        return {key: _safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_safe(item) for item in value]
     return value
 
-def create_foundation_app(engine: FoundationEngine)->FastAPI:
-    app=FastAPI(title="Timber | Westminster governance reports",version=__version__,
-        description="Read-only reporting; not a banking or payment API.")
+
+def create_foundation_app(
+    engine: FoundationEngine,
+    *,
+    api_token: str | None = None,
+) -> FastAPI:
+    """Require a high-entropy bearer token for all governance data routes.
+
+    Provision the token via a deployment secret manager. The API fails closed
+    when no token is supplied. Health is intentionally public and data-free.
+    """
+    if api_token is not None and (
+        not isinstance(api_token, str) or not _TOKEN.fullmatch(api_token)
+    ):
+        raise ValueError("api_token must contain 32-256 URL-safe characters")
+
+    bearer = HTTPBearer(auto_error=False, scheme_name="FoundationBearerToken")
+
+    def require_token(
+        credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    ) -> None:
+        if api_token is None:
+            raise HTTPException(503, "reporting API authentication is not configured")
+        if (
+            credentials is None
+            or credentials.scheme.lower() != "bearer"
+            or not hmac.compare_digest(credentials.credentials, api_token)
+        ):
+            raise HTTPException(
+                401,
+                "authentication required",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    app = FastAPI(
+        title="Timber | Westminster governance reports",
+        version=__version__,
+        description="Authenticated read-only reporting; not a banking or payment API.",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        )
+        return response
+
     @app.get("/health")
     def health():
-        return {"status":"ok","service":"timber-foundation","version":__version__}
-    @app.get("/programmes/{program_id}/report")
-    def report(program_id: str):
-        try: return _safe(engine.programme_report(program_id))
-        except GovernanceError as exc: raise HTTPException(404,str(exc)) from exc
-    @app.get("/proposals/{proposal_id}")
-    def proposal(proposal_id: str):
-        try: return _safe(engine.get_proposal(proposal_id))
-        except GovernanceError as exc: raise HTTPException(404,str(exc)) from exc
-    @app.get("/audit/verification")
+        return {"status": "ok", "service": "timber-foundation", "version": __version__}
+
+    @app.get("/programmes/{program_id}/report", dependencies=[Depends(require_token)])
+    def report(
+        program_id: str = PathParam(min_length=1, max_length=80, pattern=_IDENTIFIER),
+    ):
+        try:
+            return _safe(engine.programme_report(program_id))
+        except NotFoundError as exc:
+            raise HTTPException(404, "record not found") from exc
+        except GovernanceError as exc:
+            raise HTTPException(400, "request rejected by governance policy") from exc
+
+    @app.get("/proposals/{proposal_id}", dependencies=[Depends(require_token)])
+    def proposal(
+        proposal_id: str = PathParam(min_length=1, max_length=80, pattern=_IDENTIFIER),
+    ):
+        try:
+            return _safe(engine.get_proposal(proposal_id))
+        except NotFoundError as exc:
+            raise HTTPException(404, "record not found") from exc
+        except GovernanceError as exc:
+            raise HTTPException(400, "request rejected by governance policy") from exc
+
+    @app.get("/audit/verification", dependencies=[Depends(require_token)])
     def verification():
         return _safe(engine.verify_audit_chain())
-    @app.get("/audit/events")
-    def events(limit: int=Query(default=100,ge=1,le=1000)):
-        try: return _safe(engine.list_audit_events(limit=limit))
-        except GovernanceError as exc: raise HTTPException(422,str(exc)) from exc
+
+    @app.get("/audit/events", dependencies=[Depends(require_token)])
+    def events(
+        limit: int = Query(default=100, ge=1, le=1000),
+        offset: int = Query(default=0, ge=0, le=1_000_000_000),
+    ):
+        try:
+            return _safe(engine.list_audit_events(limit=limit, offset=offset))
+        except GovernanceError as exc:
+            raise HTTPException(400, "invalid audit page") from exc
+
     return app
