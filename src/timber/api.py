@@ -24,6 +24,9 @@ app = FastAPI(
     title="Timber inference demo",
     version=__version__,
     description="Local mean-baseline demonstration. No production model is loaded.",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 
 
@@ -71,14 +74,6 @@ def require_api_token(
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
-    content_length = request.headers.get("content-length")
-    if content_length is not None:
-        try:
-            declared_length = int(content_length)
-        except ValueError:
-            return HTTPException(400, "invalid content length")
-        if declared_length < 0 or declared_length > 1_048_576:
-            return HTTPException(413, "request body is too large")
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     response.headers["Pragma"] = "no-cache"
