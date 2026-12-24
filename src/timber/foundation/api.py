@@ -17,6 +17,8 @@ from timber import __version__
 
 _TOKEN = re.compile(r"^[A-Za-z0-9_-]{32,256}$")
 _IDENTIFIER = r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$"
+_BEARER = HTTPBearer(auto_error=False, scheme_name="FoundationBearerToken")
+_BEARER_DEPENDENCY = Depends(_BEARER)
 
 
 def _safe(value: Any) -> Any:
@@ -49,10 +51,8 @@ def create_foundation_app(
     ):
         raise ValueError("api_token must contain 32-256 URL-safe characters")
 
-    bearer = HTTPBearer(auto_error=False, scheme_name="FoundationBearerToken")
-
     def require_token(
-        credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+        credentials: HTTPAuthorizationCredentials | None = _BEARER_DEPENDENCY,
     ) -> None:
         if api_token is None:
             raise HTTPException(503, "reporting API authentication is not configured")
