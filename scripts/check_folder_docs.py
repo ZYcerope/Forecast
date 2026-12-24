@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 IGNORED = {
-    ".git", ".venv", "venv", "__pycache__", ".pytest_cache",
+    ".git", ".github", ".venv", "venv", "__pycache__", ".pytest_cache",
     ".ruff_cache", "build", "target", "dist", "node_modules",
 }
 
