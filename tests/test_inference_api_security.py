@@ -4,6 +4,12 @@ import pytest
 from timber.api import app
 
 
+def _client(monkeypatch):
+    token = "timber-inference-token-" + ("z" * 40)
+    monkeypatch.setenv("TIMBER_API_TOKEN", token)
+    return TestClient(app), {"Authorization": f"Bearer {token}"}
+
+
 def test_health_and_metadata_are_public_but_inference_is_protected(monkeypatch):
     monkeypatch.delenv("TIMBER_API_TOKEN", raising=False)
     client = TestClient(app)
@@ -25,10 +31,7 @@ def test_prediction_requires_valid_bearer_token(monkeypatch):
 
 
 def test_batch_prediction_and_security_headers(monkeypatch):
-    token = "timber-inference-token-" + ("z" * 40)
-    monkeypatch.setenv("TIMBER_API_TOKEN", token)
-    client = TestClient(app)
-    headers = {"Authorization": f"Bearer {token}"}
+    client, headers = _client(monkeypatch)
     result = client.post(
         "/predict/batch",
         headers=headers,
@@ -44,19 +47,22 @@ def test_batch_prediction_and_security_headers(monkeypatch):
     "payload",
     [
         {"values": {}},
-        {"values": {"bad": float("nan")}},
         {"values": {"x" * 81: 1.0}},
         {"values": {"x": 1.0}, "unexpected": True},
     ],
 )
 def test_prediction_payload_rejects_invalid_or_extra_values(monkeypatch, payload):
-    token = "timber-inference-token-" + ("z" * 40)
-    monkeypatch.setenv("TIMBER_API_TOKEN", token)
-    client = TestClient(app)
+    client, headers = _client(monkeypatch)
+    response = client.post("/predict", headers=headers, json=payload)
+    assert response.status_code == 422
+
+
+def test_prediction_payload_rejects_non_finite_json_number(monkeypatch):
+    client, headers = _client(monkeypatch)
     response = client.post(
         "/predict",
-        headers={"Authorization": f"Bearer {token}"},
-        json=payload,
+        headers={**headers, "Content-Type": "application/json"},
+        content='{"values":{"bad":NaN}}',
     )
     assert response.status_code == 422
 
