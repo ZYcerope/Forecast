@@ -13,7 +13,8 @@ from contextlib import closing,contextmanager
 from datetime import UTC,datetime
 from decimal import Decimal,InvalidOperation
 from pathlib import Path
-from typing import Any,Iterator
+from typing import Any
+from collections.abc import Iterator
 from .models import (AuditVerification,BudgetExceededError,DecisionOutcome,
     GovernanceError,GovernancePolicy,NotFoundError,ProposalStatus,RiskBand,ROLE_FOR_STAGE)
 
