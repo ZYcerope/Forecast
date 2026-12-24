@@ -2,18 +2,23 @@ using Test
 using TimberAudit
 
 @testset "Metric parity" begin
-    actual = [1.0, 2.0, 4.0]
-    predicted = [1.5, 1.5, 4.5]
-    @test mae(actual, predicted) ≈ 0.5
-    @test rmse(actual, predicted) ≈ 0.5
-end
-
-@testset "MAPE zero-row policy" begin
-    result = mape([2.0, 0.0, 4.0], [3.0, 1.0, 3.0])
-    @test result.value ≈ 37.5
+    actual = [10.0, 20.0, 0.0]
+    predicted = [12.0, 18.0, 5.0]
+    @test mae(actual, predicted) ≈ 3.0
+    @test rmse(actual, predicted) ≈ sqrt(11.0)
+    result = mape(actual, predicted)
+    @test result.value ≈ 15.0
     @test result.rows == 2
     @test result.total_rows == 3
+end
+
+@testset "MAPE denominator policy and invalid inputs" begin
     @test ismissing(mape([0.0, 0.0], [1.0, 2.0]).value)
+    @test_throws ArgumentError mape([1.0], [1.0]; epsilon=NaN)
+    @test_throws ArgumentError mape([1.0], [1.0]; epsilon=true)
+    @test_throws ArgumentError mae(Float64[], Float64[])
+    @test_throws ArgumentError rmse([1.0], [1.0, 2.0])
+    @test_throws ArgumentError mae([1e308], [-1e308])
 end
 
 @testset "Expanding-window boundaries" begin
@@ -26,10 +31,6 @@ end
     @test length(folds[1].test) == 10
     @test folds[3].test == 91:100
     @test_throws ArgumentError expanding_window_folds(20; n_splits=8, test_size=10)
-end
-
-@testset "Input boundaries" begin
-    @test_throws ArgumentError mae(Float64[], Float64[])
-    @test_throws ArgumentError rmse([1.0], [1.0, 2.0])
-    @test_throws ArgumentError mape([1.0], [Inf])
+    @test_throws ArgumentError expanding_window_folds(100; n_splits=true)
+    @test_throws ArgumentError expanding_window_folds(100; test_size=10, gap=true)
 end
