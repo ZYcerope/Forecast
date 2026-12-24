@@ -1,3 +1,3 @@
-# Automation configuration
+# Internal GitHub configuration
 
-This directory defines repository automation. Workflow changes must preserve explicit dependencies, bounded permissions, and reproducible tool versions. Secrets are never required by the local test suite.
+This directory contains repository automation and CI configuration only. It is not the project landing page. The canonical project overview, supported-language summary, installation instructions, and documentation are maintained in the [Timber root README](../README.md).
