@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ZYcerope/timber/blob/main/docs/schemas/benchmark-report.schema.json",
+  "title": "Timber Benchmark Report",
+  "description": "Versioned run evidence emitted by the Timber benchmark CLI.",
+  "type": "object",
+  "required": ["schema_version", "run_id", "created_at_utc", "project", "runtime", "data", "features", "configuration", "benchmark", "validation", "models", "baseline", "champion", "holdout"],
+  "properties": {
+    "schema_version": {"const": "1.1"},
+    "run_id": {"type": "string", "minLength": 1},
+    "created_at_utc": {"type": "string", "format": "date-time"},
+    "project": {"type": "object", "required": ["name", "version"], "properties": {"name": {"const": "timber"}, "version": {"type": "string"}}, "additionalProperties": true},
+    "runtime": {"type": "object", "required": ["python", "platform", "processor", "logical_cpu_count", "package_versions"], "properties": {"python": {"type": "string"}, "platform": {"type": "string"}, "processor": {"type": "string"}, "logical_cpu_count": {"type": ["integer", "null"], "minimum": 1}, "package_versions": {"type": "object", "additionalProperties": {"type": ["string", "null"]}}}, "additionalProperties": true},
+    "data": {"type": "object", "required": ["source", "rows", "seed", "target", "sha256"], "properties": {"source": {"type": "string"}, "rows": {"type": "integer", "minimum": 1}, "seed": {"type": "integer", "minimum": 0}, "target": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}, "additionalProperties": true},
+    "features": {"type": "object", "required": ["columns", "count", "target_excluded", "timestamp_excluded"], "properties": {"columns": {"type": "array", "items": {"type": "string"}}, "count": {"type": "integer", "minimum": 1}, "target_excluded": {"const": true}, "timestamp_excluded": {"const": true}}, "additionalProperties": true},
+    "configuration": {"type": "object"},
+    "benchmark": {"type": "object", "required": ["repetitions", "measurement_scope", "holdout_policy", "timing_summary"], "properties": {"repetitions": {"type": "integer", "minimum": 1}, "measurement_scope": {"const": "development_cross_validation_only"}, "holdout_policy": {"const": "one_final_evaluation_after_champion_selection"}, "timing_summary": {"type": "string"}}, "additionalProperties": true},
+    "validation": {"type": "object", "required": ["strategy", "development_end", "holdout_start", "holdout_end", "holdout_gap", "folds"], "properties": {"strategy": {"const": "expanding_window"}, "development_end": {"type": "integer", "minimum": 1}, "holdout_start": {"type": "integer", "minimum": 1}, "holdout_end": {"type": "integer", "minimum": 1}, "holdout_gap": {"type": "integer", "minimum": 0}, "folds": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/fold"}}}, "additionalProperties": true},
+    "models": {"type": "object", "minProperties": 1},
+    "baseline": {"type": "object"},
+    "champion": {"type": "object"},
+    "holdout": {"type": "object"}
+  },
+  "$defs": {
+    "fold": {"type": "object", "required": ["number", "train_end", "test_start", "test_end"], "properties": {"number": {"type": "integer", "minimum": 1}, "train_end": {"type": "integer", "minimum": 1}, "test_start": {"type": "integer", "minimum": 1}, "test_end": {"type": "integer", "minimum": 2}}, "additionalProperties": true}
+  },
+  "additionalProperties": true
+}

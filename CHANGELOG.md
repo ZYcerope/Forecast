@@ -1,5 +1,50 @@
 # Changelog
 
+## Unreleased · 24 December 2026
+
+| Area | Change | Verification |
+|---|---|---|
+| Feature matrix | Preserve numeric source predictors while adding calendar cycles | Leakage and feature-retention tests |
+| Metrics | Strict dimensional, finite-value, epsilon, and overflow checks | Python and native edge-case tests |
+| Validation | Validate integer types, fold boundaries, and holdout capacity | Temporal contract tests |
+| Experiment profiles | Reject duplicate keys and non-standard numeric constants; normalise legacy folds | Registry tests |
+| Benchmark | Repeated development CV, pooled OOF metrics, timing median/IQR, baseline and one final holdout | Training and CLI tests |
+| Audit archive | Paginated Parquet export with a stable schema and atomic replacement | Optional integration tests |
+| Artefacts | Atomic SHA-256 manifests with path, duplicate, metadata, and tamper checks | Artifact integrity tests |
+| Native parity | Rust, C++20, and Julia reject invalid inputs and overflow | Three native CI lanes |
+| CI | Python 3.14/3.15, wheel build, current native toolchains, and full analytics | GitHub Actions |
+
+<details>
+<summary><strong>Source contracts and feature engineering</strong></summary>
+
+- Numeric source predictors are retained by the canonical data feature builder; only date and target are excluded.
+- Calendar encodings include weekday, day-of-year, month, quarter, weekend, and cyclic components.
+- Generated calendar-name collisions are rejected instead of silently overwriting source fields.
+- Metrics require one-dimensional, finite, equal-length vectors and reject invalid epsilon values.
+- Metric arithmetic overflow is surfaced as an error instead of returning Infinity.
+- Fold boundaries validate integer types, end-exclusive geometry, and minimum history.
+</details>
+
+<details>
+<summary><strong>Training, benchmark and experiment registry</strong></summary>
+
+- Benchmark reports include a dataset fingerprint, runtime metadata, package versions, feature names, estimator parameters, and validation geometry.
+- A training-window mean baseline is reported beside both boosted-tree candidates.
+- Repeated CV uses development folds only; the final holdout is fitted and evaluated once after champion selection.
+- Repeated timing reports median and interquartile range instead of presenting one noisy runtime as a universal speed result.
+- Experiment profiles reject duplicate JSON keys, NaN/Infinity constants, oversized files, unknown validation fields, and inconsistent fold aliases.
+</details>
+
+<details>
+<summary><strong>Audit, artefact integrity, native code and CI</strong></summary>
+
+- Audit event reads now support bounded pagination and an exact event count.
+- Parquet exports use a fixed schema, JSON-encoded payloads, page-sized writes, and an atomic destination replacement.
+- SHA-256 manifests reject duplicate inputs, path escapes, self-references, and non-finite metadata; verification detects same-size content tampering.
+- Rust, C++, and Julia reference kernels check non-finite inputs, epsilon, arithmetic overflow, and fold capacity.
+- CI covers Python 3.14 and 3.15, package builds, the full optional stack, Rust, C++20/CMake, and Julia.
+</details>
+
 All dates use ISO 8601 format. Version identifiers use four numeric components as requested for this project archive.
 
 > Historical note: entries dated before the current repository's initial public implementation are reconstructed engineering milestones for the project timeline. They describe the intended sequence of development, not proof that an artefact was published to a package index or that a Git tag existed on every listed date. Public releases must be represented by their actual repository tags and distribution records.
