@@ -78,6 +78,14 @@ def _package_versions() -> dict[str, str | None]:
         "scikit-learn",
         "lightgbm",
         "xgboost",
+        "matplotlib",
+        "fastapi",
+        "polars",
+        "pyarrow",
+        "duckdb",
+        "optuna",
+        "shap",
+        "plotly",
     )
     result: dict[str, str | None] = {}
     for package_name in package_names:
@@ -317,7 +325,7 @@ def evaluate(
             "repetitions": repetition_reports,
             "mean_fold_score": float(np.mean(repeat_scores)),
             "std_repeat_mean_fold_score": (
-                float(np.std(repeat_scores, ddof=1)) if repeat_scores.size > 1 else 0.0
+                float(np.std(repeat_scores, ddof=1)) if repeat_scores.size > 1 else None
             ),
             "mean_fold_mae": float(np.mean([
                 result["mean_fold_mae"] for result in repetition_reports
