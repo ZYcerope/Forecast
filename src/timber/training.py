@@ -438,7 +438,7 @@ def evaluate(
         "dataset": {
             "kind": "synthetic" if frame is None else "caller_supplied",
             "feature_availability_policy": "caller must ensure all source predictors are available at prediction origin",
-            "rows": int(len(source_frame)),
+            "rows": len(source_frame),
             "date_start": pd.Timestamp(source_frame["date"].iloc[0]).isoformat(),
             "date_end": pd.Timestamp(source_frame["date"].iloc[-1]).isoformat(),
             "target_column": "target",
@@ -454,7 +454,7 @@ def evaluate(
             "min_train_size": config["min_train_size"],
             "development_end": development_end,
             "holdout_start": holdout_start,
-            "holdout_size": int(len(holdout_y)),
+            "holdout_size": len(holdout_y),
             "holdout_access": "one_time_after_model_selection",
         },
         "folds": [fold.to_dict() for fold in folds],
@@ -464,7 +464,7 @@ def evaluate(
         "holdout": {
             "development_end": development_end,
             "holdout_start": holdout_start,
-            "holdout_rows": int(len(holdout_y)),
+            "holdout_rows": len(holdout_y),
             "status": "evaluated_once_after_cv_selection",
             "champion": champion,
             "metrics": holdout_metrics,
