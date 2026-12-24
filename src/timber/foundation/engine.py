@@ -459,11 +459,16 @@ class FoundationEngine:
             "utilisation_pct":float(report["committed"]/report["budget_limit"]*100)})
         return report
 
-    def list_audit_events(self,*,limit: int=1000)->list[dict[str,Any]]:
-        if not isinstance(limit,int) or not 1<=limit<=10000:
-            raise GovernanceError("audit limit must be between 1 and 10000")
+    def list_audit_events(self,*,limit: int=1000,offset: int=0)->list[dict[str,Any]]:
+        if isinstance(limit,bool) or not isinstance(limit,int) or not 1<=limit<=10000:
+            raise GovernanceError("audit limit must be an integer between 1 and 10000")
+        if isinstance(offset,bool) or not isinstance(offset,int) or offset<0:
+            raise GovernanceError("audit offset must be a non-negative integer")
         with closing(self._connect()) as db:
-            rows=db.execute("SELECT * FROM audit_events ORDER BY sequence LIMIT ?",(limit,)).fetchall()
+            rows=db.execute(
+                "SELECT * FROM audit_events ORDER BY sequence LIMIT ? OFFSET ?",
+                (limit,offset),
+            ).fetchall()
         return [{**dict(row),"payload":json.loads(row["payload_json"])} for row in rows]
 
     def verify_audit_chain(self)->AuditVerification:

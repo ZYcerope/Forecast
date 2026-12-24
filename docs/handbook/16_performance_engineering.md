@@ -1,43 +1,49 @@
 # Performance engineering
 
-## Scope and decision context
+## Scope
 
-This chapter specifies how timber handles performance engineering in a chronological regression workflow. The purpose is to make assumptions visible and testable. A design decision is not accepted merely because it makes the benchmark score look better.
+Performance claims are evidence-backed comparisons, not a race to print the smallest elapsed time. A benchmark must separate import, data preparation, fitting, inference, serialisation, and report rendering where those costs matter.
 
 ## Core invariants
 
-- The timestamp semantics and prediction horizon are documented.
-- Every feature has an availability rule and a point-in-time interpretation.
-- Training, validation, and holdout boundaries are serialized.
-- Preprocessing state is fitted on training rows only.
-- Model selection is confined to development folds.
-- Final holdout evaluation is performed after selection is frozen.
-- Missing measurements are reported as missing, never as zero.
+- The feature matrix, target, fold boundaries, and metric implementation are identical across model candidates.
+- Model thread count, CPU model, memory, operating system, interpreter, and dependency versions are recorded.
+- Fit and prediction durations are reported separately.
+- Warm-up and repeated-run policy is declared for controlled speed studies.
+- Medians and dispersion are more informative than a single fastest run.
+- A performance improvement must not introduce data leakage or weaken evaluation.
+- Native kernels require parity tests before a speed comparison is meaningful.
 
-## Operational procedure
+## Measurement protocol
 
-1. Define the intended use and the cost of prediction errors.
-2. Validate schema, null policy, duplicate keys, and chronological ordering.
-3. Record source lineage, license, extraction timestamp, and dataset fingerprint.
-4. Choose a validation design that matches the forecast horizon and deployment cadence.
-5. Run both estimators against the same fold indices and scoring implementation.
-6. Preserve fold-level predictions, metrics, timings, and environment metadata.
-7. Review residual behavior before interpreting a scalar score.
-8. Record limitations and unresolved assumptions in the report.
+1. Record machine model, logical CPU count, available RAM, OS image, Python version, and library versions.
+2. Fix thread counts and random seeds.
+3. Warm up the runtime and estimator before measured repetitions.
+4. Measure fit and predict as separate operations.
+5. Repeat at least five complete runs for release-grade comparisons.
+6. Report median and interquartile range; preserve individual run results.
+7. Measure peak memory where possible and identify the measurement tool.
+8. Compare the same source commit, dataset fingerprint, and model settings.
+9. Record whether the result includes data loading, feature preparation, and chart output.
+10. Never claim a universal speedup from one unpinned machine.
 
-## Failure cases
+## Amdahl-aware optimisation
 
-A missing timestamp, duplicate observation key, target leakage path, non-finite metric input, or insufficient training history must fail explicitly. Automatic repair is allowed only when the repair is deterministic, documented, and captured in the run manifest.
+Optimise the measured bottleneck. Vectorise preprocessing only when it preserves the same point-in-time semantics. Avoid nested CPU parallelism between Optuna trials and estimator threads; Timber's tuner runs trials sequentially while assigning a bounded estimator thread count. Cache only immutable, fingerprinted intermediate results. Do not cache training labels or fold results across changed source inputs.
+
+## Failure modes
+
+- A smaller score from a different split is not a performance improvement.
+- An asynchronous timer that stops before worker completion is invalid.
+- Reusing a model instance across folds without refitting is invalid.
+- Reusing holdout predictions during tuning is leakage.
+- CPU timing measured while another workload is active must be labelled noisy.
+- Benchmark reports must not present synthetic timing as a production service SLO.
 
 ## Verification checklist
 
-- [ ] Unit tests cover boundary conditions.
-- [ ] CI executes the relevant checks.
-- [ ] Reports include source revision and configuration digest.
-- [ ] Both models use identical validation boundaries.
-- [ ] Holdout data is not used for tuning.
-- [ ] Conclusions are limited to the observed dataset and protocol.
-
-## Interpretation
-
-The chapter provides a process contract, not a guarantee of generalization. A passing test proves only that the tested condition held for the tested inputs and software revision. Reassess the design when data frequency, entity structure, target construction, or deployment horizon changes.
+- [ ] Unit tests pin timing field presence and shape.
+- [ ] CI covers Python plus reference native kernels.
+- [ ] Optional profiling tools are not imported by the core path.
+- [ ] Reports include timing units and repetition counts.
+- [ ] The benchmark protocol is versioned alongside the source.

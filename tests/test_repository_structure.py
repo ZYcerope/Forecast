@@ -12,3 +12,9 @@ def test_every_project_directory_has_documentation():
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+def test_root_readme_is_not_modified_by_engineering_maintenance():
+    root = Path(__file__).resolve().parents[1]
+    readme = root / "README.md"
+    assert readme.is_file()
+    assert "## Overview" in readme.read_text(encoding="utf-8")

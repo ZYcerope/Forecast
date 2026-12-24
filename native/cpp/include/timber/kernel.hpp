@@ -2,9 +2,36 @@
 #include <cstddef>
 #include <optional>
 #include <vector>
+
 namespace timber {
-struct Fold {std::size_t number,train_end,test_start,test_end;};
-struct Metrics {double mae,rmse;std::optional<double> mape;std::size_t mape_rows;};
-std::vector<Fold> folds(std::size_t,std::size_t,std::size_t,std::size_t,std::size_t);
-Metrics metrics(const std::vector<double>&,const std::vector<double>&,double=1e-8);
+struct Fold {
+    std::size_t number;
+    std::size_t train_end;
+    std::size_t test_start;
+    std::size_t test_end;
+};
+
+struct Metrics {
+    double mae;
+    double rmse;
+    std::optional<double> mape_pct;
+    std::size_t mape_rows;
+    std::optional<double> wape_pct;
+    std::optional<double> smape_pct;
+    std::size_t smape_rows;
+};
+
+std::vector<Fold> folds(
+    std::size_t rows,
+    std::size_t splits,
+    std::size_t width,
+    std::size_t gap,
+    std::size_t min_train
+);
+
+Metrics metrics(
+    const std::vector<double>& actual,
+    const std::vector<double>& predicted,
+    double epsilon = 1e-8
+);
 }

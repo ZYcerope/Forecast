@@ -2,18 +2,24 @@ using Test
 using TimberAudit
 
 @testset "Metric parity" begin
-    actual = [1.0, 2.0, 4.0]
-    predicted = [1.5, 1.5, 4.5]
-    @test mae(actual, predicted) ≈ 0.5
-    @test rmse(actual, predicted) ≈ 0.5
+    actual = [10.0, 20.0, 0.0]
+    predicted = [12.0, 18.0, 5.0]
+    @test mae(actual, predicted) ≈ 3.0
+    @test rmse(actual, predicted) ≈ sqrt(11.0)
+    @test mape(actual, predicted).value ≈ 15.0
+    @test mape(actual, predicted).rows == 2
+    @test wape(actual, predicted).value ≈ 30.0
+    expected_smape = (200 * 2 / 22 + 200 * 2 / 38 + 200 * 5 / 5) / 3
+    @test smape(actual, predicted).value ≈ expected_smape
+    @test smape(actual, predicted).rows == 3
 end
 
-@testset "MAPE zero-row policy" begin
-    result = mape([2.0, 0.0, 4.0], [3.0, 1.0, 3.0])
-    @test result.value ≈ 37.5
-    @test result.rows == 2
-    @test result.total_rows == 3
-    @test ismissing(mape([0.0, 0.0], [1.0, 2.0]).value)
+@testset "Zero denominator policy" begin
+    actual = [0.0, 0.0]
+    predicted = [0.0, 0.0]
+    @test ismissing(mape(actual, predicted).value)
+    @test ismissing(wape(actual, predicted).value)
+    @test ismissing(smape(actual, predicted).value)
 end
 
 @testset "Expanding-window boundaries" begin
@@ -32,4 +38,5 @@ end
     @test_throws ArgumentError mae(Float64[], Float64[])
     @test_throws ArgumentError rmse([1.0], [1.0, 2.0])
     @test_throws ArgumentError mape([1.0], [Inf])
+    @test_throws ArgumentError wape([1.0], [1.0]; epsilon=NaN)
 end

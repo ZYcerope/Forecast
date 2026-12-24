@@ -1,28 +1,35 @@
 # MASE
 
-## When to use this guide
+## Formula
 
-Use this procedure when the project requires mase. First state the prediction horizon, timestamp meaning, entity grain, and the time at which each input becomes observable. Temporal modeling is only valid when these semantics are explicit.
+For a seasonal period m, calculate the training-only scale:
 
-## Procedure
+    scale = mean(abs(y[t] - y[t-m])) over training rows
 
-1. Capture the source name, license, extraction timestamp, and checksum.
-2. Validate required columns, types, uniqueness, null handling, and time ordering.
-3. Define transformations without looking into future rows.
-4. Freeze split boundaries before fitting model parameters.
-5. Apply identical data slices to LightGBM and XGBoost.
-6. Save predictions and per-fold metric records.
-7. Inspect errors by time, target magnitude, and relevant groups.
-8. Document assumptions and limitations alongside the result.
+Then calculate:
 
-## Review questions
+    MASE = evaluation_MAE / scale
 
-- Could any feature contain information published after the prediction cutoff?
-- Does the method remain valid with missing dates or irregular sampling?
-- Are observations from the same entity allowed across train and test?
-- Does the metric reflect the actual decision cost?
-- Is a naive or seasonal baseline included?
+The period m should reflect the cadence and seasonal structure, not simply a default chosen for convenience. For daily data with a weekly pattern, m=7 is a reasonable candidate; justify it for each dataset.
 
-## Acceptance criteria
+## Python usage
 
-The guide is complete when the data contract passes, the temporal split manifest is inspectable, tests cover edge cases, and the report distinguishes synthetic validation from external evidence. If a step cannot be measured, label it unmeasured rather than implying success.
+    from timber.metrics import regression_metrics
+
+    result = regression_metrics(
+        y_true,
+        y_pred,
+        y_train=y_train,
+        seasonal_period=7,
+    )
+    print(result["mase"], result["mase_scale"])
+
+Only training observations may be used for the scale. Using validation or holdout target values leaks information into the metric. MASE is undefined if the training naive scale is at or below epsilon. Undefined values remain None.
+
+## Review checklist
+
+- [ ] Training history is longer than the seasonal period.
+- [ ] The seasonal period matches the sampling cadence.
+- [ ] The scale is computed from training data only.
+- [ ] A near-zero scale is reported as undefined.
+- [ ] MASE is interpreted with MAE and the seasonal-naive baseline.

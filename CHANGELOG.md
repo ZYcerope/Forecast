@@ -4,6 +4,68 @@ All dates use ISO 8601 format. Version identifiers use four numeric components a
 
 > Historical note: entries dated before the current repository's initial public implementation are reconstructed engineering milestones for the project timeline. They describe the intended sequence of development, not proof that an artefact was published to a package index or that a Git tag existed on every listed date. Public releases must be represented by their actual repository tags and distribution records.
 
+## Unreleased engineering work
+
+These changes are being developed after 0.2.2.1. They are not a published release and do not change the package version.
+
+| Area | Engineering change | Evidence |
+|---|---|---|
+| Feature matrix | Preserve numeric source variables and combine them with calendar features | Training contract tests |
+| Metrics | Add WAPE, sMAPE, and training-reference MASE; define zero-denominator behaviour | Metric fixture tests |
+| Temporal validation | Validate index types and fold-plan invariants strictly | Validation boundary tests |
+| Model selection | Keep LightGBM and XGBoost on the same folds and selection score | Training pipeline tests |
+| Baselines | Report last-value and seasonal-naive reference performance | Fold and holdout baseline records |
+| Runtime | Separate fold fit time from prediction time | Benchmark timing summaries |
+| Search | Add Optuna pruning and fold-level trial diagnostics | Optional research integration tests |
+| Explainability | Handle common multi-output SHAP array layouts | Shape-specific attribution tests |
+| Native parity | Align MAE, RMSE, MAPE, WAPE, and sMAPE semantics in Rust, C++, and Julia | Native conformance jobs |
+| Audit archive | Read Parquet archives in bounded pages instead of silently stopping at 10,000 events | Paged export integration test |
+| Visual evidence | Add interactive Plotly benchmark quality/timing view | HTML rendering test |
+| Toolchain | Test Python 3.14.11 and 3.15.3, with a separate full optional stack | GitHub Actions matrix |
+
+<details>
+<summary><strong>Expand: data and feature contract</strong></summary>
+
+- Numeric source fields enter the model matrix alongside timestamp-derived calendar fields.
+- Target and timestamp columns are never passed to the estimator.
+- Non-finite source features fail explicitly. The trainer does not fit imputers on all rows.
+- Source-feature availability remains the dataset owner's responsibility. A feature observed after the prediction origin is not valid for that forecast horizon.
+- Dataset reports include a dataframe fingerprint, date range, row count, feature names, and target name.
+</details>
+
+<details>
+<summary><strong>Expand: metric and temporal evaluation</strong></summary>
+
+- MAPE excludes near-zero targets and reports its eligible-row count.
+- WAPE uses aggregate absolute error divided by aggregate absolute target magnitude.
+- sMAPE excludes rows where both target and prediction are within the configured epsilon.
+- MASE uses a scale calculated from the training prefix and a declared seasonal period.
+- The final holdout remains sealed until the champion is selected on development folds.
+- Last-value and seasonal-naive baselines are diagnostic references, not competing booster candidates.
+</details>
+
+<details>
+<summary><strong>Expand: runtime and benchmark evidence</strong></summary>
+
+- Fit and prediction measurements are stored separately per fold.
+- Timing summaries include count, total, mean, median, p95, minimum, and maximum.
+- Reports disclose software versions and platform metadata.
+- Plotly output complements the JSON report; it does not replace the underlying evidence.
+- Comparisons across different hosts are not presented as controlled speedups.
+</details>
+
+<details>
+<summary><strong>Expand: compatibility and release policy</strong></summary>
+
+- Python 3.14 remains the minimum supported minor line.
+- CI checks the current 3.14 and 3.15 maintenance releases.
+- Full optional dependencies remain a separate CI job.
+- Package version remains 0.2.2.1 until the work is reviewed, tested, and deliberately released.
+- The root README is intentionally unchanged in this engineering cycle.
+</details>
+
+---
+
 ## Milestone index
 
 | Version | Date | Engineering milestone |

@@ -1,28 +1,30 @@
 # WAPE and sMAPE
 
-## When to use this guide
+## Formula and implementation
 
-Use this procedure when the project requires wape and smape. First state the prediction horizon, timestamp meaning, entity grain, and the time at which each input becomes observable. Temporal modeling is only valid when these semantics are explicit.
+WAPE is calculated as 100 × sum(abs(prediction - actual)) / sum(abs(actual)). It is undefined when the denominator is at or below epsilon. It gives more influence to larger target values.
 
-## Procedure
+sMAPE is calculated as 100 × mean(2 × abs(prediction - actual) / (abs(actual) + abs(prediction))). Rows where both absolute terms are at or below epsilon are excluded. The report includes smape_rows.
 
-1. Capture the source name, license, extraction timestamp, and checksum.
-2. Validate required columns, types, uniqueness, null handling, and time ordering.
-3. Define transformations without looking into future rows.
-4. Freeze split boundaries before fitting model parameters.
-5. Apply identical data slices to LightGBM and XGBoost.
-6. Save predictions and per-fold metric records.
-7. Inspect errors by time, target magnitude, and relevant groups.
-8. Document assumptions and limitations alongside the result.
+Use the shared implementation:
 
-## Review questions
+    from timber.metrics import regression_metrics
 
-- Could any feature contain information published after the prediction cutoff?
-- Does the method remain valid with missing dates or irregular sampling?
-- Are observations from the same entity allowed across train and test?
-- Does the metric reflect the actual decision cost?
-- Is a naive or seasonal baseline included?
+    result = regression_metrics(
+        y_true,
+        y_pred,
+        epsilon=1e-8,
+    )
+    print(result["wape_pct"], result["smape_pct"])
 
-## Acceptance criteria
+## Interpretation
 
-The guide is complete when the data contract passes, the temporal split manifest is inspectable, tests cover edge cases, and the report distinguishes synthetic validation from external evidence. If a step cannot be measured, label it unmeasured rather than implying success.
+WAPE is useful for aggregate absolute error but can hide small-volume segments. sMAPE reduces the extreme asymmetry of MAPE but still needs its denominator convention stated. Do not compare values produced by libraries with different zero rules or factor-of-two conventions.
+
+## Review checklist
+
+- [ ] Actual and prediction arrays are aligned and finite.
+- [ ] Epsilon is recorded.
+- [ ] Undefined denominators remain null rather than being replaced by zero.
+- [ ] WAPE and sMAPE are read beside MAE/RMSE and residual diagnostics.
+- [ ] Segment-level results are checked where aggregate weighting could hide local failures.

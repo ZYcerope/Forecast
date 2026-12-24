@@ -24,3 +24,11 @@ def test_training_keeps_holdout_out_of_cv_and_evaluates_once(monkeypatch):
     assert report["holdout"]["status"]=="evaluated_once_after_cv_selection"
     assert report["champion"] in {"lightgbm","xgboost"}
     assert report["holdout"]["metrics"]["rows"]==180
+    expected = {"trend", "weekly_sin", "annual_sin", "promotion", "temperature", "regime"}
+    assert expected <= set(report["feature_columns"])
+    assert "calendar__day_of_week" in report["feature_columns"]
+    assert set(report["baselines"]) == {"last_value", "seasonal_naive_7"}
+    assert report["models"]["lightgbm"]["timing"]["fit"]["runs"] == 8
+    assert report["models"]["xgboost"]["timing"]["predict"]["runs"] == 8
+    assert report["holdout"]["timing"]["fit_seconds"] >= 0
+    assert report["holdout"]["timing"]["predict_seconds"] >= 0

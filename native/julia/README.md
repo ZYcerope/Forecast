@@ -1,15 +1,15 @@
 # Julia numerical audit layer
 
-Julia is an independent verification language for numerical parity checks. It does not train LightGBM or XGBoost and does not replace the Python package.
+Julia is an independent verification language for metric and temporal-boundary parity. It does not train LightGBM or XGBoost and does not replace the Python package.
 
 | File | Purpose |
 |---|---|
 | Project.toml | Minimal Julia package and test environment |
-| src/TimberAudit.jl | MAE, RMSE, zero-safe MAPE, and expanding-window boundaries |
-| test/runtests.jl | Metric parity and fold boundary tests |
+| src/TimberAudit.jl | MAE, RMSE, MAPE, WAPE, sMAPE, and expanding-window boundaries |
+| test/runtests.jl | Metric denominator and fold boundary tests |
 
-The implementation uses Julia standard libraries only. Run it with Julia 1.13 or newer:
+The implementation uses Julia standard libraries only. Run it with Julia 1.13.5 or a compatible 1.13 patch:
 
     julia --project=native/julia -e 'using Pkg; Pkg.test()'
 
-Julia's ranges are one-based and inclusive. The returned boundary fields are included so a test harness can compare them with Python's zero-based, end-exclusive split indices.
+Julia ranges are one-based and inclusive. Boundary metadata is included so tests can compare it with Python's zero-based, end-exclusive split positions.

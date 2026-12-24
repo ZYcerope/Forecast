@@ -1,5 +1,9 @@
 from __future__ import annotations
+
+from types import SimpleNamespace
+
 import pytest
+
 
 def test_parquet_duckdb_polars_and_plotly_are_functional(tmp_path):
     pytest.importorskip("pyarrow")
@@ -7,40 +11,142 @@ def test_parquet_duckdb_polars_and_plotly_are_functional(tmp_path):
     pytest.importorskip("polars")
     pytest.importorskip("plotly")
     import polars as pl
+
     from timber.foundation import FoundationEngine
-    from timber.warehouse import export_audit_parquet,query_audit_parquet
     from timber.visualization import save_programme_html
-    csv=tmp_path/"sample.csv"
-    csv.write_text("date,target\n2026-01-01,1.0\n2026-01-02,2.0\n")
+    from timber.warehouse import export_audit_parquet, query_audit_parquet
+
+    csv = tmp_path / "sample.csv"
+    csv.write_text("date,target\n2026-01-01,1.0\n2026-01-02,2.0\n", encoding="utf-8")
     from timber.polars_bridge import read_polars_csv
-    frame=read_polars_csv(csv,date_column="date",target_column="target")
-    assert isinstance(frame,pl.DataFrame) and frame.height==2
-    engine=FoundationEngine(":memory:")
+
+    frame = read_polars_csv(csv, date_column="date", target_column="target")
+    assert isinstance(frame, pl.DataFrame) and frame.height == 2
+    engine = FoundationEngine(":memory:")
     try:
-        engine.register_program(program_id="p",name="Pilot",period="2027",budget_limit="1000")
-        archive=export_audit_parquet(engine,tmp_path/"audit.parquet")
+        engine.register_program(
+            program_id="p", name="Pilot", period="2027", budget_limit="1000"
+        )
+        archive = export_audit_parquet(engine, tmp_path / "audit.parquet")
         assert archive.exists()
-        assert query_audit_parquet(archive)[0]["n"]==1
-        html=save_programme_html(engine.programme_report("p"),tmp_path/"dashboard.html")
-        assert html.exists() and html.stat().st_size>1000
+        assert query_audit_parquet(archive)[0]["n"] == 1
+        html = save_programme_html(
+            engine.programme_report("p"), tmp_path / "dashboard.html"
+        )
+        assert html.exists() and html.stat().st_size > 1000
     finally:
         engine.close()
+
+
+def test_paged_audit_export_preserves_heterogeneous_payloads(tmp_path):
+    pytest.importorskip("pyarrow")
+    pytest.importorskip("duckdb")
+    from timber.warehouse import export_audit_parquet, query_audit_parquet
+
+    events = []
+    for sequence, payload in enumerate(
+        [
+            {"program_id": "a", "budget": "100"},
+            {"proposal_id": "p-1", "risk": "high"},
+            {"amendment_id": "am-1", "outcome": "approved"},
+            {"actor_id": "reviewer", "role": "trustee"},
+            {"revision": 3, "changed_fields": ["purpose"]},
+        ],
+        start=1,
+    ):
+        events.append(
+            {
+                "sequence": sequence,
+                "event_id": f"event-{sequence}",
+                "event_type": "test.event",
+                "aggregate_id": f"aggregate-{sequence}",
+                "payload_json": __import__("json").dumps(payload, sort_keys=True),
+                "occurred_at": "2026-12-24T00:00:00+00:00",
+                "previous_hash": "0" * 64,
+                "event_hash": f"{sequence:064x}",
+                "payload": payload,
+            }
+        )
+
+    class PagedEngine:
+        def list_audit_events(self, *, limit: int, offset: int):
+            return events[offset : offset + limit]
+
+    archive = export_audit_parquet(
+        PagedEngine(),
+        tmp_path / "paged-audit.parquet",
+        batch_size=2,
+    )
+    total = query_audit_parquet(
+        archive,
+        "SELECT COUNT(*) AS n FROM read_parquet(?)",
+    )[0]["n"]
+    assert total == 5
+
+
+def test_benchmark_plotly_report_renders_model_fold_and_timing_evidence(tmp_path):
+    pytest.importorskip("plotly")
+    from timber.visualization import save_benchmark_html
+
+    report = {
+        "benchmark_schema_version": 2,
+        "models": {
+            "lightgbm": {
+                "fold_metrics": [
+                    {"fold": 1, "metrics": {"mae": 1.25}},
+                    {"fold": 2, "metrics": {"mae": 1.10}},
+                ],
+                "timing": {
+                    "fit": {"median_seconds": 0.25},
+                    "predict": {"median_seconds": 0.002},
+                },
+            },
+            "xgboost": {
+                "fold_metrics": [
+                    {"fold": 1, "metrics": {"mae": 1.32}},
+                    {"fold": 2, "metrics": {"mae": 1.18}},
+                ],
+                "timing": {
+                    "fit": {"median_seconds": 0.30},
+                    "predict": {"median_seconds": 0.003},
+                },
+            },
+        },
+    }
+    output = save_benchmark_html(report, tmp_path / "benchmark.html")
+    html = output.read_text(encoding="utf-8")
+    assert output.exists() and output.stat().st_size > 1000
+    assert "Timber benchmark evidence" in html
+    assert "Fold-level MAE" in html
+
 
 def test_optuna_and_shap_research_helpers():
     pytest.importorskip("optuna")
     pytest.importorskip("shap")
     import pandas as pd
     from sklearn.tree import DecisionTreeRegressor
+
     from timber.data import make_series
     from timber.explainability import tree_attribution_summary
     from timber.tuning import tune_booster
-    frame=make_series(rows=720,seed=11)
-    columns=["trend","weekly_sin","annual_sin","promotion","temperature","regime"]
-    features=frame[columns]
-    target=frame["target"].to_numpy()
-    model=DecisionTreeRegressor(max_depth=3,random_state=1).fit(features,target)
-    result=tree_attribution_summary(model,features,max_rows=100)
-    assert set(result.columns)=={"feature","mean_abs_shap"}
-    assert len(result)==features.shape[1]
-    search=tune_booster(features,pd.Series(target),trials=1,n_splits=2,test_size=40,gap=14)
-    assert search["holdout_used"] is False and search["trials"]==1
+
+    frame = make_series(rows=720, seed=11)
+    columns = ["trend", "weekly_sin", "annual_sin", "promotion", "temperature", "regime"]
+    features = frame[columns]
+    target = frame["target"].to_numpy()
+    model = DecisionTreeRegressor(max_depth=3, random_state=1).fit(features, target)
+    result = tree_attribution_summary(model, features, max_rows=100)
+    assert set(result.columns) == {"feature", "mean_abs_shap"}
+    assert len(result) == features.shape[1]
+    search = tune_booster(
+        features,
+        pd.Series(target),
+        trials=1,
+        n_splits=2,
+        test_size=40,
+        gap=14,
+        min_train_size=300,
+    )
+    assert search["validation"]["holdout_used"] is False
+    assert search["trials_completed"] == 1
+    assert len(search["best_fold_mae"]) == 2
