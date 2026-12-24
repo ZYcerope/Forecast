@@ -1,7 +1,11 @@
-from timber.metrics import regression_metrics
+from tests.contracts.conftest import submit
 
-def test_contract_10_metric_invariants():
-    result = regression_metrics([1.0, 2.0, 4.0], [1.5, 1.5, 4.5])
-    assert result["mae"] >= 0.0
-    assert result["rmse"] >= result["mae"]
-    assert result["rows"] == 3
+def test_critical_risk_requires_program_risk_and_trustee_approvals(engine):
+    submit(engine,risk="critical",due_diligence=True)
+    for actor,role in (("p1","program_officer"),("r1","risk_officer")):
+        result=engine.record_decision(proposal_id="x",actor_id=actor,role=role,
+            outcome="approve",rationale="Independent review")
+        assert result["status"].value=="under_review"
+    result=engine.record_decision(proposal_id="x",actor_id="t1",role="trustee",
+        outcome="approve",rationale="Reserved trustee decision")
+    assert result["status"].value=="approved"

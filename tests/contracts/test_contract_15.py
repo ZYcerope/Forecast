@@ -1,7 +1,14 @@
-from timber.metrics import regression_metrics
+from contextlib import closing
+from tests.contracts.conftest import submit
 
-def test_contract_15_metric_invariants():
-    result = regression_metrics([1.0, 2.0, 4.0], [1.5, 1.5, 4.5])
-    assert result["mae"] >= 0.0
-    assert result["rmse"] >= result["mae"]
-    assert result["rows"] == 3
+def test_revision_history_keeps_prior_decisions(engine):
+    submit(engine)
+    engine.record_decision(proposal_id="x",actor_id="reviewer-1",
+        role="program_officer",outcome="request_revision",rationale="Expand methods")
+    engine.resubmit_proposal(proposal_id="x",actor_id="applicant",
+        changes={"purpose":"Expanded methods"})
+    engine.record_decision(proposal_id="x",actor_id="reviewer-2",
+        role="program_officer",outcome="approve",rationale="Revision accepted")
+    with closing(engine._connect()) as db:
+        rows=db.execute("SELECT revision,outcome FROM decisions WHERE proposal_id='x' ORDER BY revision").fetchall()
+    assert [(x["revision"],x["outcome"]) for x in rows]==[(1,"request_revision"),(2,"approve")]
