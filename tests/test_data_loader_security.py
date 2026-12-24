@@ -38,11 +38,11 @@ def test_csv_loader_size_and_row_limits(tmp_path):
 
 def test_csv_loader_duplicate_header_and_column_limits(tmp_path):
     duplicate = tmp_path / "duplicate.csv"
-    duplicate.write_text("date,target,target\\n2026-01-01,1,2\\n", encoding="utf-8")
+    duplicate.write_text("date,target,target\n2026-01-01,1,2\n", encoding="utf-8")
     with pytest.raises(ValueError, match="unique"):
         read_csv_frame(duplicate)
     wide = tmp_path / "wide.csv"
-    wide.write_text("date,target,extra\\n2026-01-01,1,2\\n", encoding="utf-8")
+    wide.write_text("date,target,extra\n2026-01-01,1,2\n", encoding="utf-8")
     with pytest.raises(ValueError, match="column limit"):
         read_csv_frame(wide)
 
@@ -63,6 +63,6 @@ def test_csv_loader_rejects_symlinks_and_directories(tmp_path):
 
 def test_csv_loader_rejects_renaming_collisions(tmp_path):
     path = tmp_path / "collision.csv"
-    path.write_text("date,observed,target\\n2026-01-01,2026-01-02,1\\n", encoding="utf-8")
+    path.write_text("date,observed,target\n2026-01-01,2026-01-02,1\n", encoding="utf-8")
     with pytest.raises(ValueError, match="duplicate"):
         read_csv_frame(path, date_column="observed")

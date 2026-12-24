@@ -5,7 +5,6 @@ import hmac
 import math
 import os
 import re
-from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
