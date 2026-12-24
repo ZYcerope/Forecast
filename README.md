@@ -1387,9 +1387,9 @@ The full service-layer walkthrough is in [examples/westminster_demo.py](examples
 <a href="https://github.com/lightgbm-org/LightGBM"><img alt="LightGBM" src="https://raw.githubusercontent.com/lightgbm-org/LightGBM/main/docs/logo/LightGBM_logo_black_text.svg" height="38"></a>
 <a href="https://github.com/dmlc/xgboost"><img alt="XGBoost" src="https://xgboost.ai/images/logo/xgboost-logo-trimmed.png" height="38"></a>
 <a href="https://www.sqlite.org/"><img alt="SQLite" src="https://cdn.simpleicons.org/sqlite/003B57" height="38"></a>
-<a href="https://duckdb.org/"><img alt="DuckDB" src="https://cdn.simpleicons.org/duckdb/FFF000" height="38"></a>
-<a href="https://arrow.apache.org/"><img alt="Apache Arrow" src="https://cdn.simpleicons.org/apachespark/E25A1C" height="38"></a>
-<a href="https://plotly.com/python/"><img alt="Plotly" src="https://cdn.simpleicons.org/plotly/3F4F75" height="38"></a>
+<a href="https://duckdb.org/">DuckDB</a>
+<a href="https://arrow.apache.org/"><img alt="Apache Arrow" src="https://arrow.apache.org/img/arrow-logo_horizontal_black-txt_white-bg.svg" height="38"></a>
+<a href="https://plotly.com/python/"><img alt="Plotly" src="https://cdn.simpleicons.org/plotly/3F4F75" height="38"></a> <a href="https://pola.rs/"><img alt="Polars" src="https://raw.githubusercontent.com/pola-rs/polars-static/master/logos/polars_logo_blue.svg" height="38"></a> <a href="https://optuna.org/"><img alt="Optuna" src="https://raw.githubusercontent.com/optuna/optuna/master/docs/image/optuna-logo.png" height="38"></a>
 <a href="https://www.rust-lang.org/"><img alt="Rust" src="https://cdn.simpleicons.org/rust/000000" height="38"></a>
 <a href="https://isocpp.org/"><img alt="C++" src="https://cdn.simpleicons.org/cplusplus/00599C" height="38"></a>
 </div>
