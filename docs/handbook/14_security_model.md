@@ -1,43 +1,39 @@
 # Security model
 
-## Scope and decision context
+Timber applies controls to data ingestion, local governance records, model execution, artifact integrity, the read-only API, native reference kernels, dependencies, and CI. Security properties are enforced in code and tested; documentation alone is not a control.
 
-This chapter specifies how timber handles security model in a chronological regression workflow. The purpose is to make assumptions visible and testable. A design decision is not accepted merely because it makes the benchmark score look better.
+## Security invariants
 
-## Core invariants
+- Untrusted CSV files are bounded by file size, row count, and column count.
+- Input headers are unique and schema validation is strict.
+- Proposal and audit API routes require a high-entropy bearer token; missing configuration fails closed.
+- API responses containing governance data are not cacheable and include browser security headers.
+- On-disk SQLite databases are regular files with owner-only POSIX permissions.
+- SQLite trusted schema execution is disabled and secure deletion is enabled where supported.
+- Audit-chain verification processes bounded batches rather than loading the entire journal.
+- Native numerical routines reject invalid inputs and arithmetic overflow.
+- CI scans Python dependencies, Python source, Rust advisories, and repository secrets.
+- GitHub Actions use immutable commit SHA references and read-only repository permissions.
 
-- The timestamp semantics and prediction horizon are documented.
-- Every feature has an availability rule and a point-in-time interpretation.
-- Training, validation, and holdout boundaries are serialized.
-- Preprocessing state is fitted on training rows only.
-- Model selection is confined to development folds.
-- Final holdout evaluation is performed after selection is frozen.
-- Missing measurements are reported as missing, never as zero.
+## Deployment procedure
 
-## Operational procedure
+1. Classify input data and identify confidential fields.
+2. Validate file type, size, encoding, row count, column count, schema, and chronology.
+3. Use a least-privilege filesystem account for datasets, databases, and model artifacts.
+4. Provide API tokens only through a deployment secret manager.
+5. Put remotely reachable APIs behind TLS, network allow-lists, rate limits, and request-size controls.
+6. Preserve dependency resolution and source revision for each run.
+7. Run dependency, secret, static-analysis, unit, and native sanitizer checks before merging.
+8. Review residual risks and deployment controls before exposing a service.
 
-1. Define the intended use and the cost of prediction errors.
-2. Validate schema, null policy, duplicate keys, and chronological ordering.
-3. Record source lineage, license, extraction timestamp, and dataset fingerprint.
-4. Choose a validation design that matches the forecast horizon and deployment cadence.
-5. Run both estimators against the same fold indices and scoring implementation.
-6. Preserve fold-level predictions, metrics, timings, and environment metadata.
-7. Review residual behavior before interpreting a scalar score.
-8. Record limitations and unresolved assumptions in the report.
+## Verification
 
-## Failure cases
+- [ ] API tests cover missing, incorrect, and valid bearer credentials.
+- [ ] Database tests verify file mode and symlink rejection.
+- [ ] CSV tests cover file, row, column, and schema limits.
+- [ ] Rust and C++ tests cover arithmetic overflow.
+- [ ] C++ CI runs AddressSanitizer and UndefinedBehaviorSanitizer.
+- [ ] pip-audit, Bandit, cargo-audit, and Gitleaks run in CI.
+- [ ] Actions are pinned by full commit SHA and token permissions are read-only.
 
-A missing timestamp, duplicate observation key, target leakage path, non-finite metric input, or insufficient training history must fail explicitly. Automatic repair is allowed only when the repair is deterministic, documented, and captured in the run manifest.
-
-## Verification checklist
-
-- [ ] Unit tests cover boundary conditions.
-- [ ] CI executes the relevant checks.
-- [ ] Reports include source revision and configuration digest.
-- [ ] Both models use identical validation boundaries.
-- [ ] Holdout data is not used for tuning.
-- [ ] Conclusions are limited to the observed dataset and protocol.
-
-## Interpretation
-
-The chapter provides a process contract, not a guarantee of generalization. A passing test proves only that the tested condition held for the tested inputs and software revision. Reassess the design when data frequency, entity structure, target construction, or deployment horizon changes.
+A passing test only proves the tested condition for the tested revision. It is not a penetration test, certification, or guarantee that the software cannot be compromised.

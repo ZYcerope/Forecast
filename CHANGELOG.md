@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased · 24 December 2026
+
+| Area | Change | Verification |
+|---|---|---|
+| Governance API | Bearer-token authentication for programme, proposal, and audit data; fail-closed when unset | Authentication and response-header tests |
+| SQLite | Owner-only database file permissions on POSIX; symlink rejection; secure SQLite pragmas | Database security tests |
+| Audit journal | Bounded-batch hash-chain verification | Audit verification regression tests |
+| CSV ingestion | Byte, row, and column caps; duplicate-header checks; symlink/regular-file validation | CSV boundary tests |
+| Native kernels | Numeric overflow checks and consistent MAPE/WAPE/SMAPE denominator handling | Rust and C++ reference tests |
+| CI supply chain | Full action SHA pins, read-only workflow permissions, dependency and secret scanning | Security workflow |
+| Native build | C++ AddressSanitizer and UndefinedBehaviorSanitizer | Sanitizer-enabled CTest job |
+
+**Security scope note:** these changes strengthen repository-level controls. They do not provide hosted identity management, TLS termination, tenant isolation, rate limiting, encrypted backups, or a third-party penetration test.
+
 All dates use ISO 8601 format. Version identifiers use four numeric components as requested for this project archive.
 
 > Historical note: entries dated before the current repository's initial public implementation are reconstructed engineering milestones for the project timeline. They describe the intended sequence of development, not proof that an artefact was published to a package index or that a Git tag existed on every listed date. Public releases must be represented by their actual repository tags and distribution records.
