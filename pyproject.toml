@@ -49,3 +49,13 @@ branch = true
 source = ["timber"]
 [tool.coverage.report]
 fail_under = 75
+
+[tool.ruff.lint.per-file-ignores]
+"src/timber/foundation/*.py" = ["E701", "E702"]
+"src/timber/warehouse.py" = ["E701", "E702"]
+"src/timber/tuning.py" = ["E701", "E702"]
+"src/timber/explainability.py" = ["E701", "E702"]
+"src/timber/visualization.py" = ["E701", "E702"]
+"src/timber/polars_bridge.py" = ["E701", "E702"]
+"tests/contracts/*.py" = ["E701", "E702"]
+"tests/test_foundation*.py" = ["E701", "E702"]

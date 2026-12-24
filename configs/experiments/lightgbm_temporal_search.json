@@ -1,0 +1,8 @@
+{
+  "name": "lightgbm_temporal_search",
+  "model": "lightgbm",
+  "search": {"engine": "optuna", "sampler": "tpe", "trials": 40, "seed": 20261224},
+  "validation": {"strategy": "expanding_window", "folds": 5, "test_size": 90, "gap": 14},
+  "objective": "mean_fold_mae",
+  "holdout_policy": "sealed_until_search_is_complete"
+}

@@ -1,0 +1,9 @@
+{
+  "name": "xgboost_stability",
+  "model": "xgboost",
+  "parameters": {"tree_method":"hist","n_estimators":700,"learning_rate":0.03,
+    "max_depth":6,"subsample":0.85,"colsample_bytree":0.85,"reg_lambda":1.0},
+  "validation": {"strategy":"expanding_window","folds":8,"test_size":90,"gap":14},
+  "metrics": ["mae","rmse","mape_pct"],
+  "seed": 20261224
+}

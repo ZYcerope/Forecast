@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="570" viewBox="0 0 1200 570" role="img" aria-labelledby="title desc">
+<title id="title">Westminster governance workflow</title><desc id="desc">Proposal flow through eligibility, risk review, dual control, commitment checks and audit.</desc>
+<rect width="1200" height="570" fill="#fff"/><text x="48" y="58" font-family="Arial,sans-serif" font-size="28" font-weight="700" fill="#111827">Governance workflow · controlled decisions, auditable state</text>
+<g font-family="Arial,sans-serif" font-size="16" fill="#111827" stroke-width="2">
+<rect x="50" y="130" width="205" height="100" rx="15" fill="#EFF6FF" stroke="#2563EB"/><text x="152" y="170" text-anchor="middle" font-weight="700">Programme</text><text x="152" y="196" text-anchor="middle">Eligibility gate</text>
+<rect x="330" y="130" width="205" height="100" rx="15" fill="#FEF3C7" stroke="#D97706"/><text x="432" y="170" text-anchor="middle" font-weight="700">Risk assessment</text><text x="432" y="196" text-anchor="middle">Due diligence</text>
+<rect x="610" y="130" width="205" height="100" rx="15" fill="#F0FDF4" stroke="#16A34A"/><text x="712" y="170" text-anchor="middle" font-weight="700">Independent review</text><text x="712" y="196" text-anchor="middle">Finance · Risk · Trustee</text>
+<rect x="890" y="130" width="245" height="100" rx="15" fill="#FEF2F2" stroke="#DC2626"/><text x="1012" y="170" text-anchor="middle" font-weight="700">Commitment check</text><text x="1012" y="196" text-anchor="middle">Atomic budget ceiling</text>
+<path d="M255 180H330 M535 180H610 M815 180H890" stroke="#64748B" fill="none"/><path d="M320 172L330 180L320 188 M600 172L610 180L600 188 M880 172L890 180L880 188" fill="none" stroke="#64748B"/>
+<rect x="180" y="340" width="260" height="110" rx="15" fill="#F8FAFC" stroke="#64748B"/><text x="310" y="382" text-anchor="middle" font-weight="700">Revision / rejection</text><text x="310" y="408" text-anchor="middle">Preserved decision history</text>
+<rect x="540" y="340" width="260" height="110" rx="15" fill="#F5F3FF" stroke="#7C3AED"/><text x="670" y="382" text-anchor="middle" font-weight="700">Audit journal</text><text x="670" y="408" text-anchor="middle">Append-only · SHA-256 chain</text>
+<rect x="900" y="340" width="230" height="110" rx="15" fill="#ECFEFF" stroke="#0891B2"/><text x="1015" y="382" text-anchor="middle" font-weight="700">Oversight</text><text x="1015" y="408" text-anchor="middle">Budget · Risk · Status reports</text>
+<path d="M430 230V285H310V340 M1012 230V285H670V340 M800 395H900" stroke="#64748B" fill="none"/><path d="M320 330L310 340L300 330 M660 330L670 340L680 330 M890 385L900 395L890 405" stroke="#64748B" fill="none"/>
+</g><text x="48" y="520" font-family="Arial,sans-serif" font-size="13" fill="#64748B">Reference software workflow; not legal trust formation, fiduciary execution, or a payment rail.</text></svg>
