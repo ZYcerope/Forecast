@@ -1,7 +1,6 @@
 """Chronological validation utilities; never shuffle time-ordered observations."""
 from __future__ import annotations
 from dataclasses import dataclass
-import pandas as pd
 
 @dataclass(frozen=True, slots=True)
 class Fold:
