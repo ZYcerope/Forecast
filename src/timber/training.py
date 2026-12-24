@@ -32,8 +32,15 @@ def evaluate(seed: int = 20261224) -> dict:
         report["models"][name]={"fold_metrics":fold_metrics,
             "mean_mae":float(np.mean([m["mae"] for m in fold_metrics])),
             "fit_evaluation_seconds":perf_counter()-started}
+    champion=min(report["models"],key=lambda name:report["models"][name]["mean_mae"])
+    final_model=estimators[champion].__class__(**estimators[champion].get_params())
+    final_model.fit(x.iloc[:boundary],y[:boundary])
+    holdout_prediction=final_model.predict(x.iloc[holdout_start:])
+    holdout_metrics=regression_metrics(y[holdout_start:],holdout_prediction)
+    report["champion"]=champion
     report["holdout"]={"development_end":boundary,"holdout_start":holdout_start,
-        "holdout_rows":len(frame)-holdout_start,"status":"locked_until_model_selection"}
+        "holdout_rows":len(frame)-holdout_start,"status":"evaluated_once_after_cv_selection",
+        "champion":champion,"metrics":holdout_metrics}
     report["folds"]=[f.__dict__ if hasattr(f,"__dict__") else
         {"number":f.number,"train_end":f.train_end,"test_start":f.test_start,"test_end":f.test_end} for f in folds]
     return report
