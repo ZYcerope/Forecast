@@ -998,3 +998,325 @@ A gradient-boosted model should be compared with simple baselines such as last v
 - Review the effect on both model families and the final inference contract.
 
 ### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 13: Hyperparameter budget
+
+Record the number of trials, search space, early-stopping policy, and compute budget. Repeatedly selecting on the same folds can overfit the validation process. Nested temporal validation or a separate tuning period is appropriate for higher-stakes model selection.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 14: Early stopping
+
+For each fold, use only that fold’s validation segment for early stopping. Never pass the final holdout as an evaluation set during training. Record the selected iteration per fold and define how the final refit iteration is chosen.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 15: Randomness
+
+Fix random seeds where supported, but do not assume all operations become deterministic. Parallel histogram construction, floating-point reductions, and hardware-specific kernels may produce small numerical differences. Report tolerances rather than demanding bitwise equality without evidence.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 16: Thread management
+
+Avoid oversubscribing CPU cores by combining estimator-level threads, BLAS threads, joblib workers, and API workers without a budget. Record thread limits and benchmark both throughput and tail latency under the intended concurrency pattern.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 17: Memory management
+
+Track dataset size, feature matrix dtype, model size, peak resident memory, and prediction batch size. A model that is accurate but cannot fit the deployment memory budget is not an operationally valid champion.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 18: Residual analysis
+
+Plot residuals against time, prediction level, key features, and entity identifiers. Inspect autocorrelation, heteroscedasticity, tail quantiles, and regime-specific bias. A single average metric can hide systematic underprediction during peaks.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 19: Model explanation
+
+Gain-based feature importance and permutation importance are not causal explanations. Correlated features can divide or distort importance. SHAP values describe model attribution under a background distribution and should be accompanied by scope and stability caveats.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 20: Drift monitoring
+
+Monitor input schema changes, missingness, feature distributions, prediction distributions, and delayed outcome metrics. Distinguish covariate drift from concept drift. A distribution shift does not automatically mean model quality has degraded, and stable inputs do not guarantee stable target relationships.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 21: Alert design
+
+An alert should have a named owner, threshold rationale, persistence window, severity, and response playbook. Avoid alerting on every small metric fluctuation. Compare monitored values with a reference window and account for seasonal cycles.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 22: Artifact integrity
+
+Store model files with SHA-256 checksums, feature schema, library versions, training timestamp, source revision, and data digest. Load artifacts only from trusted locations. Do not deserialize arbitrary untrusted pickle files.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 23: API contracts
+
+Validate feature names, types, finite values, and maximum batch size. Reject unknown or missing columns rather than guessing. Include a model version in responses and expose health separately from readiness.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 24: API security
+
+The local demo is not a public production service. Production deployments require authentication, TLS, request limits, safe logging, dependency updates, secrets management, network restrictions, and an operational owner.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 25: Logging policy
+
+Log run identifiers, request IDs, model versions, latency, and status. Avoid logging raw personal or commercially sensitive feature values unless the data governance policy explicitly permits it. Define retention and access controls.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 26: Deployment readiness
+
+A deployable artifact needs a rollback path, readiness probe, startup validation, resource limits, version pinning, and a documented compatibility matrix. A passing local test suite does not prove a container will behave correctly in every cluster.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 27: Performance measurement
+
+Measure cold start, warm inference latency, batch throughput, fit duration, peak memory, and artifact size. Use repeated runs, warm-up, stable hardware, fixed thread counts, and report median plus interquartile range.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 28: Statistical uncertainty
+
+Fold scores are dependent because expanding training sets overlap. Do not treat fold metrics as independent identically distributed samples for naive confidence intervals. Use appropriate block bootstrap or repeated-origin methods when uncertainty estimates are needed.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 29: Benchmark validity
+
+A benchmark is valid only relative to its data, task definition, split strategy, metrics, hardware, and software versions. A leaderboard number without those details is not a reproducible result.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 30: Change management
+
+Any change to feature code, target construction, split policy, metric implementation, or dependency major version should trigger a new experiment identity and regression tests. Preserve historical artifacts so changes can be compared.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 31: Release discipline
+
+A release candidate should pass Python tests, lint, type checks, native tests, packaging checks, documentation links, and artifact integrity checks. Publish only after the repository state and version tag are immutable.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
+
+## Maintainer reference 32: Research integrity
+
+Do not claim superiority from a synthetic benchmark, a single holdout, or an unreported hyperparameter search. State uncertainty, disclose failed experiments, and separate measured evidence from hypotheses.
+
+### Practical verification
+
+- Define the assumption in configuration or documentation.
+- Add a deterministic test for the boundary condition.
+- Record the command and environment used to run the test.
+- Include the result in the run manifest or CI summary.
+- Review the effect on both model families and the final inference contract.
+
+### Interpretation note
+
+This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
