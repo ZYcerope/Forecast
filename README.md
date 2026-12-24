@@ -4,7 +4,7 @@
 
 ### Time-aware tabular regression research and benchmarking
 
-[![CI](https://github.com/ZYcerope/timber/actions/workflows/quality.yml/badge.svg)](https://github.com/ZYcerope/timber/actions/workflows/quality.yml)
+[![CI](https://github.com/ZYcerope/timber/actions/workflows/ci.yml/badge.svg)](https://github.com/ZYcerope/timber/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.14-3776AB.svg)](https://www.python.org/downloads/release/python-31411/)
 [![Rust](https://img.shields.io/badge/rust-1.100.1-DEA584.svg)](https://blog.rust-lang.org/releases/latest/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C.svg)](https://isocpp.org/)
@@ -1320,44 +1320,3 @@ Do not claim superiority from a synthetic benchmark, a single holdout, or an unr
 ### Interpretation note
 
 This control is a guardrail, not a guarantee. A passing test demonstrates that the tested condition held for the tested inputs and software revision. It does not establish generalization to unseen data, different sampling frequencies, new entities, or future regimes.
-
----
-
-## Westminster Temporal Trust Foundation workspace
-
-The repository now includes a governance workflow reference implementation in the timber.foundation package. It models programme administration and internal controls; it does not claim legal incorporation, fiduciary authority, banking, custody, or payment execution.
-
-![Westminster governance lifecycle](docs/assets/foundation-governance.svg)
-
-The workflow covers programme registration, proposal intake, risk-based approvals, reviewer separation, conflict declarations, revision cycles, budget amendments, commitment ceilings, and a SHA-256-linked audit journal. SQLite writes use transactions. A hash chain is tamper-evident, not tamper-proof, and should be anchored in independently managed storage before any live use.
-
-### Install profiles
-
-Core: `python -m pip install -e ".[dev]"`
-
-Full: `python -m pip install -e ".[dev,full]"`
-
-The full extra adds Polars, PyArrow, DuckDB, Optuna, SHAP, and Plotly. Optional modules provide Parquet audit export, analytical SQL, chronological hyperparameter tuning, tree attribution, and interactive governance charts.
-
-### Westminster CLI
-
-```bash
-timber-foundation --database ./workspace.sqlite3 init
-timber-foundation --database ./workspace.sqlite3 register-program --program-id community-2027 --name "Community Research" --period 2027 --budget-limit 250000 --max-single-award 50000 --currency USD --categories research,education,community
-timber-foundation --database ./workspace.sqlite3 verify-audit
-timber-foundation --database ./workspace.sqlite3 report --program-id community-2027
-timber-foundation --database ./workspace.sqlite3 dashboard --program-id community-2027 --output artifacts/westminster.png
-```
-
-### Technology stack
-
-<p align="center"><a href="https://www.python.org/"><img alt="Python" src="https://cdn.simpleicons.org/python/3776AB" height="36"></a> <a href="https://lightgbm.org/"><img alt="LightGBM" src="https://cdn.simpleicons.org/lightgbm/2E8B57" height="36"></a> <a href="https://xgboost.ai/"><img alt="XGBoost" src="https://cdn.simpleicons.org/xgboost/EC6B23" height="36"></a> <a href="https://duckdb.org/"><img alt="DuckDB" src="https://cdn.simpleicons.org/duckdb/FFF000" height="36"></a> <a href="https://arrow.apache.org/"><img alt="Apache Arrow" src="https://cdn.simpleicons.org/apachespark/E25A1C" height="36"></a> <a href="https://plotly.com/python/"><img alt="Plotly" src="https://cdn.simpleicons.org/plotly/3F4F75" height="36"></a> <a href="https://www.rust-lang.org/"><img alt="Rust" src="https://cdn.simpleicons.org/rust/000000" height="36"></a> <a href="https://isocpp.org/"><img alt="C++" src="https://cdn.simpleicons.org/cplusplus/00599C" height="36"></a></p>
-
-Brand marks remain property of their owners; display does not imply endorsement. Individual icon terms may differ from the Simple Icons collection licence. See [asset policy](docs/ASSET_POLICY.md). Project diagrams are original SVG sources and no third-party people photography is used.
-
-### Documentation
-
-- [Foundation governance handbook](docs/handbook/21_foundation_governance.md)
-- [Audit and records handbook](docs/handbook/22_audit_and_records.md)
-- [Foundation operations guide](docs/guides/foundation_operations.md)
-- [Working demonstration](examples/westminster_demo.py)
