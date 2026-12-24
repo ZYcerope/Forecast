@@ -1,0 +1,2 @@
+# GitHub Linguist: keep the native Julia audit visible in repository language statistics.
+*.jl linguist-language=Julia linguist-detectable=true linguist-generated=false linguist-vendored=false
