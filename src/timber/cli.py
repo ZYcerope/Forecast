@@ -1,5 +1,6 @@
 """Command-line entry point."""
-import argparse, json
+import argparse
+import json
 from .training import evaluate
 
 def main() -> None:
@@ -8,4 +9,5 @@ def main() -> None:
     parser.add_argument("--seed",type=int,default=20261224)
     args=parser.parse_args()
     print(json.dumps(evaluate(args.seed),indent=2))
-if __name__=="__main__": main()
+if __name__ == "__main__":
+    main()
