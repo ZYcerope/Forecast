@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "timber"
-version = "0.2.0"
+version = "0.3.0"
 description = "Time-aware tabular regression research with LightGBM and XGBoost."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -25,6 +25,16 @@ dependencies = [
 dev = ["pytest>=9.2,<10", "pytest-cov>=7,<8", "ruff>=0.17,<1", "mypy>=2.5,<3", "httpx>=0.28,<1"]
 [project.scripts]
 timber = "timber.cli:main"
+timber-foundation = "timber.foundation.cli:main"
+[project.optional-dependencies]
+dev = ["pytest>=9.2,<10", "pytest-cov>=7,<8", "ruff>=0.17,<1", "mypy>=2.5,<3", "httpx>=0.28,<1"]
+lakehouse = ["duckdb>=2.0,<3", "pyarrow>=27,<28", "polars>=2.1,<3"]
+research = ["optuna>=5.1,<6", "shap>=0.54.1,<0.55"]
+visuals = ["plotly>=7.2,<8"]
+full = [
+  "duckdb>=2.0,<3", "pyarrow>=27,<28", "polars>=2.1,<3",
+  "optuna>=5.1,<6", "shap>=0.54.1,<0.55", "plotly>=7.2,<8"
+]
 [tool.hatch.build.targets.wheel]
 packages = ["src/timber"]
 [tool.pytest.ini_options]

@@ -1,0 +1,28 @@
+"""Static report charts for governance oversight."""
+from __future__ import annotations
+from pathlib import Path
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from .engine import FoundationEngine
+
+def render_programme_dashboard(engine: FoundationEngine,program_id: str,destination: str|Path)->Path:
+    import matplotlib.pyplot as plt
+    report=engine.programme_report(program_id)
+    target=Path(destination); target.parent.mkdir(parents=True,exist_ok=True)
+    fig,axes=plt.subplots(1,2,figsize=(12,4.8),constrained_layout=True)
+    fig.patch.set_facecolor("white")
+    axes[0].bar(["Committed","Available"],[float(report["committed"]),float(report["available"])],
+        color=["#2563EB","#16A34A"],width=.58)
+    axes[0].set_title(f"Budget envelope · {report['currency']}",loc="left",weight="bold")
+    axes[0].set_ylabel("Programme commitment units")
+    statuses=report["status_counts"]; labels=list(statuses) or ["No proposals"]
+    axes[1].bar(labels,[statuses[x] for x in labels] if statuses else [0],
+        color=["#2563EB","#F59E0B","#EAB308","#16A34A","#DC2626"][:len(labels)],width=.58)
+    axes[1].set_title("Proposal lifecycle",loc="left",weight="bold")
+    axes[1].tick_params(axis="x",rotation=25)
+    for ax in axes:
+        ax.spines[["top","right"]].set_visible(False); ax.grid(axis="y",alpha=.18); ax.set_axisbelow(True)
+    fig.suptitle("Westminster programme oversight",x=.02,ha="left",weight="bold")
+    fig.savefig(target,dpi=180,bbox_inches="tight",facecolor="white")
+    plt.close(fig)
+    return target
