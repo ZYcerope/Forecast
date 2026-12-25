@@ -41,7 +41,8 @@ def test_cli_reads_bounded_csv_and_passes_feature_contract(monkeypatch, capsys, 
         "timestamp,value,external\n"
         "2026-01-01,10,1.5\n"
         "2026-01-02,11,1.7\n"
-        "2026-01-03,12,1.9\n",
+        "2026-01-03,12,1.9\n"
+        "2026-01-04,13,2.1\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(
