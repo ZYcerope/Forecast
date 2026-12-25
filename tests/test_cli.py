@@ -42,7 +42,8 @@ def test_cli_reads_bounded_csv_and_passes_feature_contract(monkeypatch, capsys, 
         "2026-01-01,10,1.5\n"
         "2026-01-02,11,1.7\n"
         "2026-01-03,12,1.9\n"
-        "2026-01-04,13,2.1\n",
+        "2026-01-04,13,2.1\n"
+        "2026-01-05,14,2.3\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(
@@ -66,7 +67,7 @@ def test_cli_reads_bounded_csv_and_passes_feature_contract(monkeypatch, capsys, 
             "--gap",
             "0",
             "--min-train-size",
-            "1",
+            "2",
             "--holdout-size",
             "1",
             "--seasonal-period",
