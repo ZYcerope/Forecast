@@ -26,7 +26,7 @@ The default install intentionally does not include image-processing or plotting 
 |---|---|---|
 | dev | pytest 9.2, pytest-cov 7, Ruff 0.17.8, mypy 2.5, HTTPX 0.29, Hypothesis 6.179 | Tests, coverage, lint, typing, property-based checks |
 | security | Bandit, pip-audit | Static source and dependency audit |
-| release | build 1.6, twine 6.2 | Wheel/sdist build and metadata validation |
+| release | build 1.6, twine 7.0.0 | Wheel/sdist build and metadata validation |
 | lakehouse | DuckDB 2.0.1, PyArrow 27.0.0, Polars 2.2.0 | Columnar and Parquet workflows |
 | research | Optuna 5.1 | Hyperparameter search |
 | visuals | Plotly 7.3.0 | Interactive HTML diagnostics |

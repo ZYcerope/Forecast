@@ -43,7 +43,7 @@ dev = [
   "hypothesis>=6.179,<7"
 ]
 security = ["bandit>=1.8,<2", "pip-audit>=2.9,<3"]
-release = ["build>=1.6,<2", "twine>=6.2,<7"]
+release = ["build>=1.6,<2", "twine>=7.0,<8"]
 lakehouse = ["duckdb>=2.0.1,<3", "pyarrow>=27,<28", "polars>=2.2,<3"]
 research = ["optuna>=5.1,<6"]
 visuals = ["plotly>=7.3,<8"]
