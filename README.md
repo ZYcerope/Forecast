@@ -3,7 +3,7 @@
   <p>
     <img src="https://img.shields.io/badge/FORECAST%20UPDATE-v0.3.0.0-2563EB?style=for-the-badge&logo=python&logoColor=white" alt="Forecast Update logo and source version" />
   </p>
-  <h1>Forecast Update</h1>
+
   <p><strong>Time-aware forecasting. Honest evaluation. Evidence you can inspect.</strong></p>
   <p>
     A Python-first toolkit for comparing forecasting models with chronological validation,
@@ -31,7 +31,23 @@
   </p>
 </div>
 
+# Forecast Update
+
 ---
+
+## Project at a glance
+
+| Property | Value |
+|---|---|
+| Product | **Forecast Update** |
+| Source version | **0.3.0.0** |
+| Python distribution | `forecast-update` |
+| Python import | `forecast_update` |
+| CLI | `forecast-update` and `forecast-update-foundation` |
+| Python requirement | 3.14+ |
+| Native references | Rust 1.101.0 · C++23 · Julia 1.13.5 |
+| License | MIT |
+| Release state | Source version only; package is not yet published to PyPI or GitHub Releases |
 
 ## ✨ What is Forecast Update?
 
@@ -283,5 +299,5 @@ See [Dependency policy](docs/DEPENDENCIES.md) and [Security policy](SECURITY.md)
     <a href="https://github.com/ZYcerope/Forecast/issues">Issues</a> ·
     <a href="https://github.com/ZYcerope/Forecast/pulls">Pull requests</a>
   </p>
-  <sub>Source version only · Not yet published to PyPI or GitHub Releases</sub>
+  <sub>Source version only · package is not yet published to PyPI or GitHub Releases</sub>
 </div>
