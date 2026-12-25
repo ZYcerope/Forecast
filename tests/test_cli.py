@@ -15,7 +15,7 @@ def test_cli_prints_benchmark_json(monkeypatch, capsys):
 def test_cli_prints_version(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["forecast-update", "version"])
     main()
-    assert capsys.readouterr().out.strip() == "0.2.2.2"
+    assert capsys.readouterr().out.strip() == "0.3.0.0"
 
 
 def test_cli_writes_output_atomically(monkeypatch, capsys, tmp_path):
