@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "forecast-quality-engine"
 version = "0.2.2.1"
 description = "A reproducible forecasting and temporal model-quality framework."
-readme = "README.md"
+readme = "DISTRIBUTION_README.md"
 requires-python = ">=3.14"
 license = { file = "LICENSE" }
 authors = [{ name = "ZYcerope" }]
