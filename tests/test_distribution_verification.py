@@ -8,13 +8,14 @@ import zipfile
 from scripts.verify_dist import verify
 
 
-VERSION = "0.2.2.2"
+VERSION = "0.3.0.0"
 MODULES = {
     "forecast_update/__init__.py",
     "forecast_update/api.py",
     "forecast_update/cli.py",
     "forecast_update/metrics.py",
     "forecast_update/training.py",
+    "forecast_update/uncertainty.py",
     "forecast_update/validation.py",
     "forecast_update/data/loaders/csv.py",
     "forecast_update/experiments/registry.py",
