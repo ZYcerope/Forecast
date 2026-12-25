@@ -1,7 +1,11 @@
-"""Forecast Update implementation package.
+"""Compatibility import shim for installations using the former module path.
 
-The historical timber namespace remains available for the 0.2.x
-compatibility series. New applications should import forecast_update.
+The maintained implementation lives in forecast_update. The package path is
+redirected so legacy imports resolve the canonical source without duplicating
+implementation files.
 """
-__version__ = "0.2.2.2"
-__maintainer__ = "ZYcerope"
+from forecast_update import __maintainer__, __version__
+from forecast_update import __path__ as _implementation_path
+
+__all__ = ["__version__", "__maintainer__"]
+__path__ = list(_implementation_path)

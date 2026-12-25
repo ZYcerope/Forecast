@@ -2,36 +2,37 @@
 
 ## Python dependencies
 
-- Core and optional dependencies use bounded compatibility ranges.
-- CI checks that the installed environment resolves consistently and audits third-party dependencies.
-- The repository's local editable source package is skipped by pip-audit because it is not yet published to an index. The full declared requirements are audited separately.
+- Core and optional dependencies use bounded stable compatibility ranges.
+- CI builds an audit manifest from every group in pyproject.toml.
+- The dependency graph excludes Matplotlib and SHAP; Plotly handles interactive charts and tree feature importance comes from estimator metadata.
+- pip-audit checks every declared third-party dependency.
+- One exact exception, CVE-2026-92786 in the latest available LightGBM 4.7.0, is temporarily ignored because the upstream advisory lists no patched release. The application does not load untrusted serialized models and avoids the affected native contribution-prediction path. This exception is documented in README.md and docs/DEPENDENCIES.md and must be removed once a patched release is available.
 - Dependabot checks Python dependencies weekly.
-- Before a controlled release or benchmark, preserve exact resolved dependency versions and hashes. Compatibility ranges are not a lockfile.
+- Compatibility ranges are not a lockfile; preserve exact dependency versions and wheel hashes for release and benchmark evidence.
 
 ## Rust dependencies
 
-- Keep the crate manifest focused and avoid unreviewed Git dependencies.
-- CI generates a Cargo.lock and checks RustSec advisories with cargo-audit.
-- Review transitive dependency changes before updating the lockfile or publishing the crate.
-- Cargo package publication is separate from the Python distribution release workflow.
+- Keep Cargo dependencies focused and avoid unreviewed Git dependencies.
+- CI generates and audits Cargo.lock with cargo-audit.
+- Review transitive changes before updating the lock or publishing the crate.
 
 ## GitHub Actions
 
-- Third-party actions are pinned to full commit SHAs, not moving major tags.
-- Workflow tokens default to read-only repository contents.
-- The package publishing job is separate from the build and verification job.
-- The PyPI publishing job receives only contents:write and id-token:write after the verification job succeeds.
-- Do not execute untrusted pull-request code in a privileged release workflow.
+- Third-party actions are pinned to full commit SHAs.
+- Workflow tokens default to read-only contents permissions.
+- Package publishing is isolated from artifact building and verification.
+- The PyPI publishing job receives contents:write and id-token:write only after the release verification job succeeds.
+- Do not execute untrusted pull request code in a privileged release job.
 - Dependabot proposes action SHA updates for review.
 
 ## Secrets and attestations
 
 - Gitleaks scans repository history and pull requests.
-- PyPI Trusted Publishing uses GitHub OIDC and short-lived credentials instead of a long-lived repository API token.
-- The PyPA publishing action can generate distribution attestations; do not describe them as proof that application behaviour is correct.
-- Environment files, SQLite databases, and generated model/report artifacts are ignored by Git.
-- Rotate a credential after accidental exposure; deleting a leaked commit is not a substitute for rotation.
+- PyPI Trusted Publishing uses GitHub OIDC short-lived credentials rather than a long-lived API token.
+- Publication provenance does not prove application correctness.
+- Environment files, SQLite databases, caches, and generated model/report artifacts are excluded from Git.
+- Rotate credentials after exposure; deleting a commit does not revoke a leaked token.
 
 ## Release gate
 
-A release candidate must pass unit and property tests, native tests, dependency audit, secret scan, wheel/sdist build, metadata validation, and clean installation checks. Preserve the exact source commit, tag, resolved dependency versions and artifact checksums with release records.
+A release candidate must pass unit and property tests, native conformance, optional integration checks, secret scanning, dependency audit (with only the documented temporary advisory exception), wheel/sdist validation, and clean installation checks. Preserve the exact source commit, tag, dependency resolution and artifact checksums.

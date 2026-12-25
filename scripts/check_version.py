@@ -1,4 +1,4 @@
-"""Validate the Python, citation, native and changelog version contract."""
+"""Validate the project version contract across Python and native metadata."""
 from __future__ import annotations
 
 import argparse
@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _read_version(path: Path, pattern: str, description: str) -> str:
-    text = path.read_text(encoding="utf-8")
-    match = re.search(pattern, text, flags=re.MULTILINE)
+    content = path.read_text(encoding="utf-8")
+    match = re.search(pattern, content, flags=re.MULTILINE)
     if match is None:
         raise ValueError(f"cannot read {description} version from {path.relative_to(ROOT)}")
     return match.group(1)
@@ -25,7 +25,7 @@ def validate(expected_tag: str | None = None) -> str:
         raise ValueError("Python distribution version must use four numeric components")
 
     source_version = _read_version(
-        ROOT / "src/timber/__init__.py",
+        ROOT / "src/forecast_update/__init__.py",
         r'^__version__\s*=\s*["\']([^"\']+)["\']',
         "source",
     )
@@ -65,10 +65,8 @@ def validate(expected_tag: str | None = None) -> str:
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     if f"## {version} — 2026-12-25" not in changelog:
         raise ValueError("CHANGELOG.md must contain the dated version entry")
-
     if expected_tag is not None and expected_tag != f"v{version}":
         raise ValueError(f"tag {expected_tag!r} does not match v{version}")
-
     return version
 
 

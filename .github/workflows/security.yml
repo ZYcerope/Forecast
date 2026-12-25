@@ -43,10 +43,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install "pip-audit>=2.9,<3" "bandit>=1.8,<2"
-      - name: Build dependency audit manifest from project metadata
+      - name: Build third-party dependency audit manifest
         run: python scripts/build_audit_requirements.py --output /tmp/forecast-update-audit-requirements.txt
-      - name: Audit all third-party dependency groups
-        run: pip-audit --strict --requirement /tmp/forecast-update-audit-requirements.txt
+      - name: Audit every declared dependency group
+        # Temporary, exact-ID exception: upstream has no patched LightGBM
+        # release for CVE-2026-92786 at the 2026-12-25 review.
+        run: pip-audit --strict --ignore-vuln CVE-2026-92786 --requirement /tmp/forecast-update-audit-requirements.txt
       - name: Scan Python source
         run: bandit -q -r src -ll
 

@@ -5,6 +5,11 @@ __pycache__/
 .env.*
 !.env.example
 .pytest_cache/
+.hypothesis/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
 .coverage
 htmlcov/
 build/

@@ -17,5 +17,5 @@ keywords:
 abstract: >-
   A Python-first framework for time-aware tabular forecasting, chronological
   model evaluation, quality diagnostics, reproducible experiment records,
-  and independent native reference checks. The legacy timber import path
-  remains supported during the 0.2.x migration series.
+  and independent native reference checks. Earlier import namespaces remain
+  available as compatibility shims during the 0.2.x migration series.

@@ -40,7 +40,3 @@ end
     @test_throws ArgumentError mape([1.0], [Inf])
     @test_throws ArgumentError wape([1.0], [1.0]; epsilon=NaN)
 end
-
-@testset "Canonical and compatibility module names" begin
-    @test ForecastUpdateAudit.TimberAudit.mae([1.0], [2.0]) == 1.0
-end

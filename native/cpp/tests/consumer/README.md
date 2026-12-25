@@ -1,6 +1,3 @@
 # Installed CMake consumer test
 
-This directory is a small downstream consumer used by CI. It finds the installed
-ForecastUpdateKernel CMake package, links ForecastUpdate::kernel, and executes
-both fold and metric calls. This verifies the exported package configuration,
-headers, include directories and link target independently from the build tree.
+This downstream sample locates the installed ForecastUpdateKernel package with find_package, links ForecastUpdate::kernel, and executes real fold and metric calls. It checks exported targets, include directories, headers, and link interfaces outside the build tree.

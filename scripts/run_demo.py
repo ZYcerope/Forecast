@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from timber.training import evaluate
+from forecast_update.training import evaluate
 
 
 def main() -> None:

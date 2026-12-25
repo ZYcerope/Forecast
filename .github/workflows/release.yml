@@ -41,11 +41,12 @@ jobs:
           python scripts/build_audit_requirements.py --output /tmp/forecast-update-audit-requirements.txt
           python -m pip install -r /tmp/forecast-update-audit-requirements.txt
           python -m pip check
-      - name: Audit all installed third-party dependencies and Python source
+      - name: Audit installed third-party dependencies and source
+        # Keep only the exact upstream advisory exception documented in README.
         run: |
-          pip-audit --strict --local
+          pip-audit --strict --ignore-vuln CVE-2026-92786 --local
           bandit -q -r src -ll
-      - name: Install local package source without resolving dependencies again
+      - name: Install local source without resolving dependencies again
         run: python -m pip install --no-deps -e .
       - name: Verify version and documentation contract
         run: |
@@ -56,8 +57,8 @@ jobs:
           python -m pip check
           python -m compileall -q src tests examples scripts
           ruff check .
-          pytest --cov=timber --cov-report=term-missing --cov-fail-under=80
-          python -c "import duckdb, pyarrow, polars, optuna, shap, plotly"
+          pytest --cov=forecast_update --cov-report=term-missing --cov-fail-under=80
+          python -c "import duckdb, pyarrow, polars, optuna, plotly"
           pytest -q tests/test_optional_integrations.py
       - name: Install Rust 1.101.0
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31

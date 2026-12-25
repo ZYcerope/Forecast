@@ -8,29 +8,31 @@
 
 ## Naming decision
 
-Forecast Update describes the project's intended purpose in plain English: repeatable forecasting workflows and model-quality evaluation. The name is descriptive, not a trademark-clearance result. Search engine and repository checks do not replace a jurisdiction-specific trademark review or a distribution-index availability check.
+Forecast Update describes the project's purpose: reproducible forecasting workflows and model-quality evaluation. The name is descriptive, not a trademark-clearance result. Search and repository checks do not replace a jurisdiction-specific trademark review or a distribution-index availability check.
 
 ## Compatibility matrix
 
-| Surface | New contract | 0.2.x compatibility |
+| Surface | Canonical contract | 0.2.x compatibility |
 |---|---|---|
-| Python distribution | forecast-update | No compatibility guarantee for package-index names from earlier experiments |
-| Python import | forecast_update | forecast_quality_engine and timber remain |
-| CLI | forecast-update and forecast-update-foundation | forecast-quality-engine, forecast-quality-engine-foundation, timber and timber-foundation remain |
-| Inference token | FORECAST_UPDATE_API_TOKEN | FORECAST_QUALITY_ENGINE_API_TOKEN and TIMBER_API_TOKEN remain temporarily accepted |
-| Governance token | FORECAST_UPDATE_FOUNDATION_API_TOKEN | FORECAST_QUALITY_ENGINE_FOUNDATION_API_TOKEN and TIMBER_FOUNDATION_API_TOKEN remain temporarily accepted |
-| C++ | forecast_update_kernel build target | forecast_quality_engine_kernel and timber_kernel aliases remain |
-| Rust | forecast-update-kernel crate | Existing timber-kernel identity is not required by Python imports |
-| Julia | ForecastUpdateAudit package wrapper | TimberAudit remains as a compatibility module |
+| Python distribution | forecast-update | Previous distribution names are not guaranteed |
+| Python import | forecast_update | forecast_quality_engine and the legacy import shim |
+| CLI | forecast-update and forecast-update-foundation | Earlier CLI aliases remain temporarily |
+| Inference token | FORECAST_UPDATE_API_TOKEN | Previous environment variable retained temporarily |
+| Governance token | FORECAST_UPDATE_FOUNDATION_API_TOKEN | Previous environment variable retained temporarily |
+| C++ | forecast_update namespace and ForecastUpdate::kernel | Previous native header path is deprecated |
+| Rust | forecast-update-kernel crate | Crate SemVer follows the 0.2.2 compatibility line |
+| Julia | ForecastUpdateAudit | Canonical module and package |
 
-Use only one Python import namespace inside any single application. Loading identical source modules through different package names can create distinct class identities and confusing type checks.
+Use the canonical import path consistently inside new applications. Compatibility shims point to the canonical source tree; they do not contain second copies of the implementation.
 
 ## GitHub repository slug
 
-The requested repository slug is now active: `ZYcerope/Forecast`, renamed on 25 December 2026. GitHub redirects the old `ZYcerope/timber` URL. Existing local clones should update their origin remote to `https://github.com/ZYcerope/Forecast.git`. Review external links and the PyPI Trusted Publisher configuration after the rename.
+The repository is now `ZYcerope/Forecast`, renamed on 25 December 2026. GitHub redirects the former repository URL. Existing local clones should update their origin:
 
-GitHub documents that repository pages, issues, stars, and Git operations are redirected after a rename, but recommends updating existing local clone remotes. See the official [repository rename documentation](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
+    git remote set-url origin https://github.com/ZYcerope/Forecast.git
+
+See GitHub's [repository rename documentation](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
 
 ## Release contract
 
-The Python distribution uses four numeric components for this project archive. Native crates keep SemVer three-component versions and share the 0.2.2 compatibility line. The Git tag is v0.2.2.2. A matching tag, a successful release workflow, a package-index upload and a GitHub Release are separate pieces of evidence; none should be inferred from a version string in source.
+The Python distribution uses four numeric components for this project archive. Rust and Julia keep three-component SemVer versions on the matching compatibility line. The release tag is `v0.2.2.2`. A version string, Git tag, package-index upload, and GitHub Release are separate pieces of evidence and must not be conflated.
