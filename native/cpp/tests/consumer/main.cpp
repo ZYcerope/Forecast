@@ -8,9 +8,9 @@ int main() {
     if (split_plan.size() != 2 || split_plan.front().test_start != 80) {
         return 1;
     }
-    const auto score = forecast_update::metrics(
-        std::vector<double>{10.0, 20.0},
-        std::vector<double>{12.0, 18.0}
-    );
+
+    const std::vector<double> actual{10.0, 20.0};
+    const std::vector<double> predicted{12.0, 18.0};
+    const auto score = forecast_update::metrics(actual, predicted);
     return std::abs(score.mae - 2.0) > 1e-12 ? 2 : 0;
 }

@@ -13,6 +13,9 @@ include(CMakePackageConfigHelpers)
 add_library(forecast_update_kernel src/kernel.cpp)
 add_library(ForecastUpdate::kernel ALIAS forecast_update_kernel)
 
+# Export the language-standard requirement to downstream find_package consumers.
+target_compile_features(forecast_update_kernel PUBLIC cxx_std_23)
+
 target_include_directories(
     forecast_update_kernel
     PUBLIC
