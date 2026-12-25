@@ -5,10 +5,10 @@ Julia is an independent verification language for metric and temporal-boundary p
 | File | Purpose |
 |---|---|
 | Project.toml | Minimal Julia package and test environment |
-| src/TimberAudit.jl | MAE, RMSE, MAPE, WAPE, sMAPE, and expanding-window boundaries |
+| src/TimberAudit.jl | Legacy audit module with MAE, RMSE, MAPE, WAPE, sMAPE, and expanding-window boundaries |
 | test/runtests.jl | Metric denominator and fold boundary tests |
 
-The implementation uses Julia standard libraries only. Run it with Julia 1.13.5 or a compatible 1.13 patch:
+The module name is retained during the 0.2.x compatibility migration. The implementation uses Julia standard libraries only. CI runs with Julia 1.13.5.
 
     julia --project=native/julia -e 'using Pkg; Pkg.test()'
 

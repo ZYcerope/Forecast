@@ -1,10 +1,11 @@
 [package]
-name = "timber-kernel"
+name = "forecast-quality-engine-kernel"
 version = "0.2.0"
 edition = "2024"
-rust-version = "1.100"
+rust-version = "1.101"
 license = "MIT"
+description = "Native reference kernels for Forecast Quality Engine."
+
 [dependencies]
 rayon = "1.11"
-serde = { version = "1.0", features = ["derive"] }
 thiserror = "2.0"

@@ -1,4 +1,8 @@
-"""Local inference demo with bounded inputs and fail-closed bearer authentication."""
+"""Authenticated local inference demonstration API.
+
+The demonstration computes a transparent mean baseline. It does not load a
+trained model and must not be presented as a production forecasting service.
+"""
 from __future__ import annotations
 
 import hmac
@@ -16,13 +20,13 @@ _TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{32,256}$")
 _MAX_FEATURES = 512
 _MAX_FEATURE_NAME = 80
 _MAX_BATCH_ROWS = 256
-_BEARER = HTTPBearer(auto_error=False, scheme_name="TimberBearerToken")
+_BEARER = HTTPBearer(auto_error=False, scheme_name="ForecastQualityEngineBearer")
 _BEARER_DEPENDENCY = Depends(_BEARER)
 
 app = FastAPI(
-    title="Timber inference demo",
+    title="Forecast Quality Engine | Inference demonstration",
     version=__version__,
-    description="Local mean-baseline demonstration. No production model is loaded.",
+    description="Authenticated local mean-baseline demonstration; no production model is loaded.",
     docs_url=None,
     redoc_url=None,
     openapi_url=None,
@@ -55,8 +59,11 @@ class BatchRequest(BaseModel):
 def require_api_token(
     credentials: HTTPAuthorizationCredentials | None = _BEARER_DEPENDENCY,
 ) -> None:
-    """Read the token at request time so deployments can inject secrets securely."""
-    expected = os.environ.get("TIMBER_API_TOKEN")
+    """Read a high-entropy token at request time and fail closed."""
+    expected = os.environ.get("FORECAST_QUALITY_ENGINE_API_TOKEN")
+    if expected is None:
+        # Temporary compatibility for existing 0.2.x deployments.
+        expected = os.environ.get("TIMBER_API_TOKEN")
     if expected is None or not _TOKEN_PATTERN.fullmatch(expected):
         raise HTTPException(503, "inference API authentication is not configured")
     if (
@@ -87,13 +94,13 @@ async def add_security_headers(request: Request, call_next):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "timber"}
+    return {"status": "ok", "service": "forecast-quality-engine"}
 
 
 @app.get("/metadata")
 def metadata():
     return {
-        "project": "timber",
+        "project": "forecast-quality-engine",
         "version": __version__,
         "maintainer": "ZYcerope",
         "runtime": "python",
@@ -102,7 +109,7 @@ def metadata():
 
 
 def _score(request: PredictionRequest) -> float:
-    """Compute the documented demo baseline and reject arithmetic overflow."""
+    """Compute a documented demo mean and reject arithmetic overflow."""
     try:
         score = math.fsum(float(value) for value in request.values.values()) / len(
             request.values

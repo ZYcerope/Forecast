@@ -42,11 +42,16 @@ def create_foundation_app(
     *,
     api_token: str | None = None,
 ) -> FastAPI:
-    """Require a high-entropy bearer token for all governance data routes.
+    """Require a high-entropy bearer token for governance data routes.
 
-    Provision the token via a deployment secret manager. The API fails closed
-    when no token is supplied. Health is intentionally public and data-free.
+    Provision the token through a deployment secret manager or the
+    FORECAST_QUALITY_ENGINE_FOUNDATION_API_TOKEN environment variable.
+    The previous TIMBER_FOUNDATION_API_TOKEN name is temporarily supported.
+    The API fails closed when no token is supplied. Health is public and
+    intentionally returns no application or governance data.
     """
+    if api_token is None:
+        api_token = os.environ.get("FORECAST_QUALITY_ENGINE_FOUNDATION_API_TOKEN")
     if api_token is None:
         api_token = os.environ.get("TIMBER_FOUNDATION_API_TOKEN")
     if api_token is not None and (
@@ -71,7 +76,7 @@ def create_foundation_app(
             )
 
     app = FastAPI(
-        title="Timber | Westminster governance reports",
+        title="Forecast Quality Engine | Governance reports",
         version=__version__,
         description="Authenticated read-only reporting; not a banking or payment API.",
         docs_url=None,
@@ -94,7 +99,11 @@ def create_foundation_app(
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "service": "timber-foundation", "version": __version__}
+        return {
+            "status": "ok",
+            "service": "forecast-quality-engine-foundation",
+            "version": __version__,
+        }
 
     @app.get("/programmes/{program_id}/report", dependencies=[Depends(require_token)])
     def report(

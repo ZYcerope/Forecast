@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "Please cite the repository and release version when reusing this work."
-title: "timber: Time-aware tabular regression research and validation"
+title: "Forecast Quality Engine: Time-aware Tabular Regression and Validation"
 authors:
   - family-names: ZYcerope
 version: 0.2.2.1
@@ -8,13 +8,16 @@ date-released: 2026-12-24
 repository-code: "https://github.com/ZYcerope/timber"
 license: MIT
 keywords:
+  - forecasting
   - time series
   - tabular regression
+  - temporal validation
   - LightGBM
   - XGBoost
-  - temporal validation
   - reproducible research
 abstract: >-
-  A research-oriented Python framework for time-aware tabular regression,
-  chronological model evaluation, diagnostics, and reproducible artefact
-  records, with optional native numerical reference implementations.
+  A research-oriented Python framework for time-aware tabular forecasting,
+  chronological model evaluation, diagnostics, security-conscious reporting,
+  and reproducible artefact records, with optional native numerical reference
+  implementations. The historic timber import path remains supported during
+  the 0.2.x migration series.

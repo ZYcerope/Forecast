@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased engineering · 25 December 2026
+
+| Area | Change | Verification evidence |
+|---|---|---|
+| Project identity | Introduce Forecast Quality Engine as the canonical distribution and Python import namespace | Public namespace compatibility tests |
+| Python API | Apply the new project identity, keep the demo-model disclosure explicit, and support the dedicated API token name with temporary legacy fallback | Inference API security tests |
+| Governance API | Standardise the new environment variable while temporarily accepting the previous token variable | Governance API authentication tests |
+| Native build | Set C++23 as the supported baseline, keep the historical CMake target alias, and retain sanitizer-enabled tests | CMake and CTest sanitizer job |
+| Rust | Pin stable Rust 1.101.0 and add rustfmt and Clippy gates before tests | rustfmt, Clippy, Cargo test jobs |
+| CI | Add compile checks, make the coverage gate explicit, and preserve independent matrix results | GitHub Actions quality workflow |
+| Documentation | Add migration policy, deployment security guidance, and an architecture visual | Documentation checks and linked SVG |
+| Release policy | Keep version 0.2.2.1 unchanged until review and intentional release | No release tag or publication is created by this branch |
+
+**Compatibility note:** the historic timber Python import path, CLI commands, C++ namespace, Julia audit module, and existing API token variables remain supported during the 0.2.x migration window. The root README.md is deliberately untouched. The GitHub repository slug remains unchanged because this workflow cannot edit repository settings.
+
+---
+
+# Changelog
+
 ## Unreleased · 24 December 2026
 
 | Area | Change | Verification |
