@@ -395,12 +395,14 @@ def evaluate(
         },
     }
     model_reports: dict[str, Any] = {}
-    calibration_errors: dict[str, list[float]] = {}
+    calibration_actuals: dict[str, list[float]] = {}
+    calibration_predictions: dict[str, list[float]] = {}
     started_all = perf_counter()
 
     for name, factory in factories.items():
         fold_records: list[dict[str, Any]] = []
-        calibration_errors[name] = []
+        calibration_actuals[name] = []
+        calibration_predictions[name] = []
         fit_times: list[float] = []
         predict_times: list[float] = []
         for fold in folds:
@@ -427,7 +429,8 @@ def evaluate(
                 seasonal_period=seasonal_period,
             )
             fold_residuals = _residual_diagnostics(test_y, prediction)
-            calibration_errors[name].extend(np.abs(prediction - test_y).tolist())
+            calibration_actuals[name].extend(test_y.astype(float).tolist())
+            calibration_predictions[name].extend(prediction.astype(float).tolist())
             fold_records.append(
                 {
                     "fold": fold.number,
@@ -462,7 +465,7 @@ def evaluate(
                 "predict": _timing_summary(predict_times),
             },
             "fit_evaluation_seconds": float(sum(fit_times) + sum(predict_times)),
-            "out_of_fold_calibration_rows": len(calibration_errors[name]),
+            "out_of_fold_calibration_rows": len(calibration_actuals[name]),
         }
 
     baseline_reports = _baseline_report(
@@ -500,25 +503,30 @@ def evaluate(
         seasonal_period=seasonal_period,
     )
 
-    calibration_actual = np.concatenate([
-        y[fold.test_start : fold.test_end] for fold in folds
-    ])
-    calibration_prediction = np.concatenate([
-        np.asarray(
-            calibration_errors[name],
-            dtype=np.float64,
-        )
-        for name in ()
-    ]) if False else None
-    champion_errors = np.asarray(calibration_errors[champion], dtype=np.float64)
+    champion_calibration_actuals = np.asarray(
+        calibration_actuals[champion],
+        dtype=np.float64,
+    )
+    champion_calibration_predictions = np.asarray(
+        calibration_predictions[champion],
+        dtype=np.float64,
+    )
+    champion_calibration_errors = np.abs(
+        champion_calibration_actuals - champion_calibration_predictions
+    )
     calibration_radius = calibrate_absolute_error_radius(
-        champion_errors,
-        np.zeros_like(champion_errors),
+        champion_calibration_actuals,
+        champion_calibration_predictions,
         alpha=interval_alpha_value,
     )
     calibration_rank = min(
-        champion_errors.size,
-        int(np.ceil((champion_errors.size + 1) * (1.0 - interval_alpha_value))),
+        champion_calibration_errors.size,
+        int(
+            np.ceil(
+                (champion_calibration_errors.size + 1)
+                * (1.0 - interval_alpha_value)
+            )
+        ),
     )
     interval_lower, interval_upper = prediction_interval(
         holdout_prediction,
@@ -623,7 +631,7 @@ def evaluate(
                 "method": "expanding_window_out_of_fold_absolute_error",
                 "alpha": interval_alpha_value,
                 "nominal_coverage": 1.0 - interval_alpha_value,
-                "calibration_rows": int(champion_errors.size),
+                "calibration_rows": int(champion_calibration_errors.size),
                 "calibration_quantile_rank": calibration_rank,
                 "radius": calibration_radius,
                 "empirical_metrics": holdout_interval_metrics,
