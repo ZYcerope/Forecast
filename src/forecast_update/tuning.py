@@ -57,7 +57,7 @@ def tune_booster(
     """
     if model not in {"lightgbm", "xgboost"}:
         raise ValueError("model must be lightgbm or xgboost")
-    if selection_metric not in {"mae", "rmse"}:
+    if not isinstance(selection_metric, str) or selection_metric not in {"mae", "rmse"}:
         raise ValueError("selection_metric must be mae or rmse")
     trials_value = _positive_integer("trials", trials, 1)
     splits_value = _positive_integer("n_splits", n_splits, 2)
