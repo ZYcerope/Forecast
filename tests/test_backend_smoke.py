@@ -26,3 +26,6 @@ def test_both_installed_boosters_complete_a_small_real_temporal_run():
     assert report["holdout"]["metrics"]["rows"] == 30
     assert report["champion"] in report["models"]
     assert report["dataset"]["sha256"]
+    assert report["holdout"]["prediction_interval"]["calibration_rows"] == 40
+    assert len(report["holdout"]["predictions"]["point"]) == 30
+    assert report["holdout"]["feature_importance"]["status"] == "available"
