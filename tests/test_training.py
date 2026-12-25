@@ -32,3 +32,13 @@ def test_training_keeps_holdout_out_of_cv_and_evaluates_once(monkeypatch):
     assert report["models"]["xgboost"]["timing"]["predict"]["runs"] == 8
     assert report["holdout"]["timing"]["fit_seconds"] >= 0
     assert report["holdout"]["timing"]["predict_seconds"] >= 0
+    assert report["benchmark_schema_version"] == 3
+    interval = report["holdout"]["prediction_interval"]
+    assert interval["method"] == "expanding_window_out_of_fold_absolute_error"
+    assert interval["calibration_rows"] == 8 * 90
+    assert interval["empirical_metrics"]["rows"] == 180
+    assert len(report["holdout"]["predictions"]["lower"]) == 180
+    assert report["holdout"]["residual_diagnostics"]["residual_std"] >= 0
+    assert report["feature_drift"]["scores"]
+    assert len(report["configuration_sha256"]) == 64
+    assert report["holdout"]["feature_importance"]["status"] == "unavailable"
