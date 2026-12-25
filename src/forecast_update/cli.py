@@ -53,14 +53,15 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    args = _parser().parse_args()
+    parser = _parser()
+    args = parser.parse_args()
     if args.command == "version":
         print(__version__)
         return
 
     if args.input_csv is None:
         if args.date_column != "date" or args.target_column != "target":
-            _parser().error("--date-column and --target-column require --input-csv")
+            parser.error("--date-column and --target-column require --input-csv")
         frame = None
     else:
         frame = read_csv_frame(
