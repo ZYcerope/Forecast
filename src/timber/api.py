@@ -1,7 +1,7 @@
 """Authenticated local inference demonstration API.
 
-The demonstration computes a transparent mean baseline. It does not load a
-trained model and must not be presented as a production forecasting service.
+The demonstration uses a transparent mean baseline. It does not load a
+trained production model and must never be described as production inference.
 """
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ import os
 import re
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, field_validator
 
@@ -20,11 +22,11 @@ _TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{32,256}$")
 _MAX_FEATURES = 512
 _MAX_FEATURE_NAME = 80
 _MAX_BATCH_ROWS = 256
-_BEARER = HTTPBearer(auto_error=False, scheme_name="ForecastQualityEngineBearer")
+_BEARER = HTTPBearer(auto_error=False, scheme_name="ForecastUpdateBearer")
 _BEARER_DEPENDENCY = Depends(_BEARER)
 
 app = FastAPI(
-    title="Forecast Quality Engine | Inference demonstration",
+    title="Forecast Update | Inference demonstration",
     version=__version__,
     description="Authenticated local mean-baseline demonstration; no production model is loaded.",
     docs_url=None,
@@ -59,10 +61,11 @@ class BatchRequest(BaseModel):
 def require_api_token(
     credentials: HTTPAuthorizationCredentials | None = _BEARER_DEPENDENCY,
 ) -> None:
-    """Read a high-entropy token at request time and fail closed."""
-    expected = os.environ.get("FORECAST_QUALITY_ENGINE_API_TOKEN")
+    """Read credentials at request time, compare in constant time, and fail closed."""
+    expected = os.environ.get("FORECAST_UPDATE_API_TOKEN")
     if expected is None:
-        # Temporary compatibility for existing 0.2.x deployments.
+        expected = os.environ.get("FORECAST_QUALITY_ENGINE_API_TOKEN")
+    if expected is None:
         expected = os.environ.get("TIMBER_API_TOKEN")
     if expected is None or not _TOKEN_PATTERN.fullmatch(expected):
         raise HTTPException(503, "inference API authentication is not configured")
@@ -76,6 +79,28 @@ def require_api_token(
             "authentication required",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+@app.exception_handler(RequestValidationError)
+async def sanitize_validation_errors(
+    request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    """Return safe validation metadata without echoing untrusted input values.
+
+    Pydantic error records can contain NaN/Infinity or arbitrarily large
+    submitted values. Echoing those objects can produce invalid JSON and
+    disclose feature data. Only stable validation metadata is returned.
+    """
+    detail = [
+        {
+            "type": str(error.get("type", "value_error")),
+            "loc": [str(part) for part in error.get("loc", ())],
+            "msg": str(error.get("msg", "Request validation failed")),
+        }
+        for error in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 @app.middleware("http")
@@ -94,13 +119,13 @@ async def add_security_headers(request: Request, call_next):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "forecast-quality-engine"}
+    return {"status": "ok", "service": "forecast-update"}
 
 
 @app.get("/metadata")
 def metadata():
     return {
-        "project": "forecast-quality-engine",
+        "project": "forecast-update",
         "version": __version__,
         "maintainer": "ZYcerope",
         "runtime": "python",

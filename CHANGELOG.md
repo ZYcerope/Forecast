@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.2.2 — 2026-12-25
+
+**Status: engineering candidate.** This version contract is prepared for the 25 December 2026 milestone. The GitHub Release and package publication remain separate, gated actions.
+
+| Area | Change | Verification evidence |
+|---|---|---|
+| Project identity | Adopt Forecast Update as the canonical project title and forecast-update as the Python distribution name | Distribution metadata and namespace tests |
+| Python API | Sanitize validation responses, avoid echoing submitted values, use the new bearer-token variable and retain migration fallbacks | Inference API regression and security tests |
+| CSV intake | Correct the column-limit regression fixture and retain collision, path and symlink boundary checks | CSV loader security tests |
+| Python namespace | Add forecast_update while retaining forecast_quality_engine and timber imports during 0.2.x | Public namespace tests |
+| CLI | Add forecast-update benchmark and version commands, argument validation and atomic JSON report writes | CLI tests |
+| Configurations | Add dated default project settings and deterministic LightGBM/XGBoost profiles with registry tests | Experiment profile tests |
+| Metrics | Reject float64 arithmetic overflow instead of returning infinity or NaN | Numeric boundary and regression metric tests |
+| Reproducibility | Include column names and dtypes in dataset fingerprints | Fingerprint contract tests |
+| Native build | Keep C++23, add an installable CMake package and a downstream consumer test | CMake, CTest and find_package consumer |
+| Native packaging | Add Rust crate metadata and a Julia ForecastUpdateAudit module wrapper | Cargo and Julia conformance tests |
+| Quality gates | Add property-based temporal tests and verify wheel/sdist metadata | Python property tests and distribution validation |
+| Security | Skip only the local editable project in pip-audit; continue auditing declared runtime requirements | pip-audit, Bandit, Gitleaks and cargo-audit |
+| Release engineering | Add tag-triggered wheel/sdist validation, OIDC Trusted Publishing and GitHub Release automation | Dedicated release workflow |
+
+**Protected compatibility:** the existing timber source modules, CLI aliases, governance workflow, and historical forecast_quality_engine import namespace remain available during the 0.2.x migration series.
+
+**Release gate:** no package upload, release tag or GitHub Release is created by the engineering branch. The package name must be confirmed available and the PyPI Trusted Publisher configured before publishing.
+
+---
+
+# Changelog
+
 ## Unreleased engineering · 25 December 2026
 
 | Area | Change | Verification evidence |
@@ -11,7 +39,7 @@
 | Rust | Pin stable Rust 1.101.0 and add rustfmt and Clippy gates before tests | rustfmt, Clippy, Cargo test jobs |
 | CI | Add compile checks, make the coverage gate explicit, and preserve independent matrix results | GitHub Actions quality workflow |
 | Documentation | Add migration policy, deployment security guidance, and an architecture visual | Documentation checks and linked SVG |
-| Release policy | Keep version 0.2.2.1 unchanged until review and intentional release | No release tag or publication is created by this branch |
+| Release policy | Record the 0.2.2.1 engineering baseline without creating a package release | No release tag or publication was created by that earlier baseline |
 
 **Compatibility note:** the historic timber Python import path, CLI commands, C++ namespace, Julia audit module, and existing API token variables remain supported during the 0.2.x migration window. The root README.md is deliberately untouched. The GitHub repository slug remains unchanged because this workflow cannot edit repository settings.
 
@@ -19,7 +47,7 @@
 
 # Changelog
 
-## Unreleased · 24 December 2026
+## Previous engineering baseline · 24 December 2026
 
 | Area | Change | Verification |
 |---|---|---|
@@ -37,9 +65,9 @@ All dates use ISO 8601 format. Version identifiers use four numeric components a
 
 > Historical note: entries dated before the current repository's initial public implementation are reconstructed engineering milestones for the project timeline. They describe the intended sequence of development, not proof that an artefact was published to a package index or that a Git tag existed on every listed date. Public releases must be represented by their actual repository tags and distribution records.
 
-## Unreleased engineering work
+## Engineering details from the preceding baseline
 
-These changes are being developed after 0.2.2.1. They are not a published release and do not change the package version.
+This section records engineering work that followed the 0.2.2.1 baseline. It is historical context; the 0.2.2.2 version candidate is recorded above.
 
 | Area | Engineering change | Evidence |
 |---|---|---|
@@ -93,7 +121,7 @@ These changes are being developed after 0.2.2.1. They are not a published releas
 - Python 3.14 remains the minimum supported minor line.
 - CI checks the current 3.14 and 3.15 maintenance releases.
 - Full optional dependencies remain a separate CI job.
-- Package version remains 0.2.2.1 until the work is reviewed, tested, and deliberately released.
+- The preceding baseline used version 0.2.2.1; the 0.2.2.2 candidate is documented in the entry above.
 - The root README is intentionally unchanged in this engineering cycle.
 </details>
 

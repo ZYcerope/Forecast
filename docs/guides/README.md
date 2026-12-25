@@ -1,3 +1,5 @@
 # Operational guides
 
-Guides are task-oriented procedures for installing, configuring, running, testing, and archiving the project. Each guide should lead to an executable command or a verifiable operational result.
+Guides are task-oriented procedures for installation, configuration, running, testing, and release. Each guide should lead to a reproducible command or a verifiable operational result.
+
+- [CI and release procedure](ci_and_release.md): version validation, distribution checks, PyPI Trusted Publishing and GitHub Releases.

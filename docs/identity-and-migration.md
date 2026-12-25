@@ -1,37 +1,36 @@
-# Project identity and migration policy
+# Forecast Update: identity and migration
 
-**Canonical project name:** Forecast Quality Engine  
-**Distribution name:** forecast-quality-engine  
-**Canonical Python import:** forecast_quality_engine  
-**Migration series:** 0.2.x
+**Canonical product name:** Forecast Update  
+**Python distribution:** forecast-update  
+**Canonical Python import:** forecast_update  
+**Project version:** 0.2.2.2  
+**Version date:** 25 December 2026
 
-## Why this name
+## Naming decision
 
-The name describes the project's actual scope: time-aware forecasting workflows, temporal validation, model comparison, quality diagnostics, and reproducible evidence. It avoids an invented product spelling and does not imply that the software is a hosted forecasting service.
+Forecast Update describes the project's intended purpose in plain English: repeatable forecasting workflows and model-quality evaluation. The name is descriptive, not a trademark-clearance result. Search engine and repository checks do not replace a jurisdiction-specific trademark review or a distribution-index availability check.
 
-A descriptive name is not a trademark clearance. Before public commercial use, separately review repository, package-index, domain, and trademark availability in the relevant jurisdictions.
+## Compatibility matrix
 
-## Compatibility boundaries
-
-The 0.2.x line keeps historical interfaces available:
-
-| Surface | Canonical identity | Compatibility retained |
+| Surface | New contract | 0.2.x compatibility |
 |---|---|---|
-| Python distribution | forecast-quality-engine | Existing modules still ship under timber |
-| Python imports | forecast_quality_engine | timber remains supported |
-| CLI | forecast-quality-engine and forecast-quality-engine-foundation | timber and timber-foundation remain |
-| Inference token | FORECAST_QUALITY_ENGINE_API_TOKEN | TIMBER_API_TOKEN is temporarily accepted |
-| Governance token | FORECAST_QUALITY_ENGINE_FOUNDATION_API_TOKEN | TIMBER_FOUNDATION_API_TOKEN is temporarily accepted |
-| C++ | forecast_quality_engine_kernel build target | timber_kernel CMake alias and timber C++ namespace |
-| Rust | forecast-quality-engine-kernel crate | Package name changes with the new identity |
-| Julia | Existing audit module | TimberAudit remains unchanged in this migration branch |
+| Python distribution | forecast-update | No compatibility guarantee for package-index names from earlier experiments |
+| Python import | forecast_update | forecast_quality_engine and timber remain |
+| CLI | forecast-update and forecast-update-foundation | forecast-quality-engine, forecast-quality-engine-foundation, timber and timber-foundation remain |
+| Inference token | FORECAST_UPDATE_API_TOKEN | FORECAST_QUALITY_ENGINE_API_TOKEN and TIMBER_API_TOKEN remain temporarily accepted |
+| Governance token | FORECAST_UPDATE_FOUNDATION_API_TOKEN | FORECAST_QUALITY_ENGINE_FOUNDATION_API_TOKEN and TIMBER_FOUNDATION_API_TOKEN remain temporarily accepted |
+| C++ | forecast_update_kernel build target | forecast_quality_engine_kernel and timber_kernel aliases remain |
+| Rust | forecast-update-kernel crate | Existing timber-kernel identity is not required by Python imports |
+| Julia | ForecastUpdateAudit package wrapper | TimberAudit remains as a compatibility module |
 
-The Python compatibility namespace resolves to the same source tree. Do not mix objects imported from both namespaces in the same process. Use one namespace consistently per application.
+Use only one Python import namespace inside any single application. Loading identical source modules through different package names can create distinct class identities and confusing type checks.
 
 ## GitHub repository slug
 
-The repository currently remains at ZYcerope/timber. The connected GitHub operations available to this maintenance workflow do not expose the repository-rename setting, so no redirect or slug rename is claimed. The repository settings must be updated separately by the owner. After an owner-initiated rename, review external package metadata and clone URLs even when GitHub redirects are available.
+The requested repository name is Forecast. The repository is currently still ZYcerope/timber because the connected GitHub maintenance interface cannot edit repository settings. After the owner renames it in GitHub Settings → General → Repository name, review clone URLs, badges, package metadata, PyPI Trusted Publisher settings, and any external references.
 
-## Release discipline
+GitHub documents that repository pages, issues, stars, and Git operations are redirected after a rename, but recommends updating existing local clone remotes. See the official [repository rename documentation](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
 
-This branch does not publish a package, create a release tag, modify the root README.md, or change the code version. The new identity becomes a released contract only after review, clean CI, and an intentional release decision.
+## Release contract
+
+The Python distribution uses four numeric components for this project archive. Native crates keep SemVer three-component versions and share the 0.2.2 compatibility line. The Git tag is v0.2.2.2. A matching tag, a successful release workflow, a package-index upload and a GitHub Release are separate pieces of evidence; none should be inferred from a version string in source.

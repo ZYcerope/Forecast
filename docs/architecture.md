@@ -1,31 +1,23 @@
-# Architecture and quality pipeline
+# Forecast Update architecture
 
-Forecast Quality Engine separates data contracts, temporal evaluation, model fitting, diagnostics, and evidence records. The native kernels provide independent reference implementations for selected metric and split semantics.
+Forecast Update separates data contracts, feature construction, temporal evaluation, model fitting, diagnostics, and evidence records. Python is the authoritative training runtime. Native code implements selected reference routines only.
 
-![Forecast Quality Engine quality pipeline](assets/quality-pipeline.svg)
+![Forecast Update architecture and quality workflow](assets/forecast-update-pipeline.svg)
 
-## Processing path
+## Runtime boundaries
 
-```mermaid
-flowchart LR
-    A[Input data] --> B[Schema and availability checks]
-    B --> C[Feature construction]
-    C --> D[Chronological folds]
-    D --> E[LightGBM / XGBoost]
-    E --> F[Metrics and baselines]
-    F --> G[Diagnostics and reports]
-    G --> H[Artifact manifest]
-    H --> I[Review and reproducibility]
-```
-
-## Trust boundaries
-
-- **Input boundary:** data is validated before model fitting; feature availability must be known at the forecast origin.
-- **Evaluation boundary:** model candidates share folds and selection metrics; the final holdout remains sealed until selection is complete.
-- **API boundary:** inference and governance routes require bearer credentials; deployments must provide TLS, network policy, rate limiting, and secret rotation outside the application.
-- **Evidence boundary:** generated reports record configuration and environment; an artifact hash is not a signature or proof of external data provenance.
-- **Native boundary:** C++, Rust, and Julia implementations are conformance references, not a promise that every platform has identical floating-point execution.
+- **Data boundary:** CSV files are size- and row-bounded. DataFrames are checked for required columns, unique chronological timestamps, and finite numeric targets.
+- **Feature boundary:** target and timestamp columns are not direct predictors. Source-feature availability at the forecast origin remains a data-owner responsibility.
+- **Evaluation boundary:** candidate models share features, chronological folds, scoring rules, and the same selection objective. The final holdout is not involved in tuning.
+- **Model boundary:** LightGBM and XGBoost are lazy-loaded when evaluation is requested. Optional lakehouse, tuning, visualization and explanation integrations are not imported at package import time.
+- **API boundary:** protected routes require high-entropy bearer credentials. The inference endpoint is an explicitly labelled demonstration and does not load a production model.
+- **Native boundary:** Rust, C++ and Julia provide reference calculations for selected metrics and split geometry. They do not duplicate the model training pipeline.
+- **Evidence boundary:** manifests and dataset fingerprints help identify artifacts. They are not digital signatures, proof of data ownership, or a guarantee of reproducibility across different hardware.
 
 ## Quality gates
 
-The CI workflow checks Python compatibility, import/compile validity, folder documentation, lint rules, coverage, Rust formatting and lints, native unit tests, C++ sanitizers, Julia conformance, and the optional integration stack. A green workflow is evidence about the tested commit and runner matrix only.
+The quality workflow checks Python compatibility and tests, Rust formatting and lint rules, C++ sanitizers, Julia conformance, and the optional integration stack. The security workflow checks secrets, Python dependencies, source patterns and Rust advisories. A green workflow applies to the exact commit and runner matrix that completed.
+
+## Performance policy
+
+Performance work is accepted only when it preserves the evaluation contract. Benchmark reports should separate import, model fit, prediction, and end-to-end time; record compute and thread limits; and compare repeated runs on disclosed hardware. Fast execution is not useful if it leaks future observations or hides invalid numeric values.

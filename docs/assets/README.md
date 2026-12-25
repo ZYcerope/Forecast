@@ -1,5 +1,5 @@
-# Original project diagrams and visual assets
+# Forecast Update diagrams and visual assets
 
-SVG files in this directory are authored for Forecast Quality Engine and use the repository visual system. They are source assets, not screenshots. Each diagram should include accessible labels and a short description in the documentation that uses it.
+SVG assets are authored as source artwork for repository documentation. Prefer a small number of legible diagrams with clear labels over decorative stock imagery. Each image should have a text description and remain understandable without colour alone.
 
-The older timber-mark.svg asset is retained during the 0.2.x identity migration. Third-party vendor marks remain remote and are governed by ASSET_POLICY.md.
+The previous timber-mark.svg remains as a historical asset during the 0.2.x migration. Third-party logos are used for factual identification only and follow the separate asset policy.

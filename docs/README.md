@@ -1,24 +1,25 @@
 # Documentation map
 
-Forecast Quality Engine documentation is organised around implementation, evidence, and safe operation.
+Forecast Update documentation is organised around design, operation, verification and release.
 
 ## Start here
 
-- [Project identity and migration](identity-and-migration.md): canonical naming, compatibility policy, and upgrade path.
-- [Architecture and quality pipeline](architecture.md): system boundaries and the end-to-end validation flow.
-- [Security engineering](security/README.md): threat model, control mapping, supply-chain policy, and deployment requirements.
-- [Benchmark protocol](BENCHMARK_PROTOCOL.md): split geometry, metric definitions, holdout discipline, and reproducibility.
-- [Dependency policy](DEPENDENCIES.md): supported runtime and optional feature groups.
+- [Architecture](architecture.md): system boundaries and quality workflow.
+- [Identity and migration](identity-and-migration.md): names, compatibility and repository rename status.
+- [Benchmark protocol](BENCHMARK_PROTOCOL.md): split geometry, metric semantics, holdout discipline and evidence.
+- [Dependency policy](DEPENDENCIES.md): stable runtime and optional feature groups.
+- [Native reference contract](NATIVE.md): Rust, C++ and Julia scope.
+- [Security engineering](security/README.md): threat model, control mapping and deployment boundaries.
 
-## Technical references
+## Operational resources
 
-- [Operational guides](guides/README.md)
-- [Engineering handbooks](handbook/README.md)
+- [Guides](guides/README.md)
+- [CI and release procedure](guides/ci_and_release.md)
+- [Handbooks](handbook/README.md)
 - [Research references](REFERENCES.md)
-- [Metric semantics](research/metric_semantics.md)
-- [JSON schemas](schemas/README.md)
-- [Visual assets](assets/README.md)
+- [Schemas](schemas/README.md)
+- [Visual asset policy](ASSET_POLICY.md)
 
 ## Evidence principle
 
-A diagram explains structure, not correctness. Executable tests, benchmark inputs, artifact manifests, and CI output remain the source of verification. Synthetic data is suitable for deterministic software checks and is not evidence of real-world forecasting performance.
+Diagrams explain architecture, not correctness. Executable tests, benchmark inputs, resolved environment records, run manifests and CI output are the evidence. Synthetic data validates software behaviour; it is not evidence of real-world predictive performance.

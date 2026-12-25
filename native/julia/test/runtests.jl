@@ -1,5 +1,5 @@
 using Test
-using TimberAudit
+using ForecastUpdateAudit
 
 @testset "Metric parity" begin
     actual = [10.0, 20.0, 0.0]
@@ -39,4 +39,8 @@ end
     @test_throws ArgumentError rmse([1.0], [1.0, 2.0])
     @test_throws ArgumentError mape([1.0], [Inf])
     @test_throws ArgumentError wape([1.0], [1.0]; epsilon=NaN)
+end
+
+@testset "Canonical and compatibility module names" begin
+    @test ForecastUpdateAudit.TimberAudit.mae([1.0], [2.0]) == 1.0
 end

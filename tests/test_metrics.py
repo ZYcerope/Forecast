@@ -56,6 +56,13 @@ def test_metrics_reject_invalid_vectors(actual, predicted):
         regression_metrics(actual, predicted)
 
 
+def test_metrics_reject_arithmetic_overflow():
+    with pytest.raises(ValueError, match="finite float64 range"):
+        regression_metrics([1e308], [-1e308])
+    with pytest.raises(ValueError, match="finite float64 range"):
+        regression_metrics([1e308, 1e308], [1e308, 1e308])
+
+
 def test_mase_requires_a_valid_training_reference():
     with pytest.raises(ValueError, match="more rows"):
         regression_metrics([1.0], [2.0], y_train=[1.0], seasonal_period=1)

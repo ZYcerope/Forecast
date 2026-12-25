@@ -1,4 +1,5 @@
 name: quality
+
 on:
   push:
   pull_request:
@@ -8,11 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: forecast-quality-engine-quality-${{ github.ref }}
+  group: forecast-update-quality-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   python:
+    name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -25,15 +27,31 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e ".[dev]"
-      - run: python -m pip check
-      - run: python -m compileall -q src tests
-      - run: python scripts/check_folder_docs.py
-      - run: ruff check .
-      - run: pytest --cov=timber --cov-report=term-missing --cov-fail-under=75
+      - name: Install project and developer tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,release]"
+      - name: Check dependency consistency
+        run: python -m pip check
+      - name: Verify cross-file version contract
+        run: python scripts/check_version.py
+      - name: Compile source, tests, examples and scripts
+        run: python -m compileall -q src tests examples scripts
+      - name: Check project directory documentation
+        run: python scripts/check_folder_docs.py
+      - name: Lint
+        run: ruff check .
+      - name: Run Python tests with branch coverage
+        run: pytest --cov=timber --cov-report=term-missing --cov-fail-under=80
+      - name: Build wheel and source distribution
+        run: python -m build
+      - name: Validate distribution metadata
+        run: |
+          twine check dist/*
+          python scripts/verify_dist.py --version 0.2.2.2
 
   rust:
+    name: Rust reference kernels
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -41,34 +59,55 @@ jobs:
         with:
           toolchain: 1.101.0
           components: rustfmt, clippy
-      - run: cargo fmt --all -- --check
+      - name: Check formatting
+        run: cargo fmt --all -- --check
         working-directory: native/rust
-      - run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Run Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
         working-directory: native/rust
-      - run: cargo test --all-targets --all-features
+      - name: Run Rust tests
+        run: cargo test --all-targets --all-features
+        working-directory: native/rust
+      - name: Validate crate archive
+        run: cargo package --allow-dirty --no-verify
         working-directory: native/rust
 
   cpp:
+    name: C++23 build and sanitizer tests
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - run: cmake -S native/cpp -B build/native -DCMAKE_BUILD_TYPE=Debug -DFQE_ENABLE_SANITIZERS=ON
-      - run: cmake --build build/native --parallel
-      - env:
+      - name: Configure with sanitizers
+        run: cmake -S native/cpp -B build/native -DCMAKE_BUILD_TYPE=Debug -DFUP_ENABLE_SANITIZERS=ON
+      - name: Build
+        run: cmake --build build/native --parallel
+      - name: Run CTest
+        env:
           ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
         run: ctest --test-dir build/native --output-on-failure
+      - name: Install CMake package
+        run: cmake --install build/native --prefix build/install
+      - name: Configure downstream CMake consumer
+        run: cmake -S native/cpp/tests/consumer -B build/consumer -DCMAKE_PREFIX_PATH="$PWD/build/install"
+      - name: Build downstream consumer
+        run: cmake --build build/consumer --parallel
+      - name: Run downstream consumer
+        run: ctest --test-dir build/consumer --output-on-failure
 
   julia:
+    name: Julia numerical conformance
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: julia-actions/setup-julia@4c0cb0fce8556fdb04a90347310e5db8b1f98fb9
         with:
           version: "1.13.5"
-      - run: julia --project=native/julia -e 'using Pkg; Pkg.test()'
+      - name: Run Julia tests
+        run: julia --project=native/julia -e 'using Pkg; Pkg.test()'
 
   full-optional-stack:
+    name: Optional analytics integrations
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -80,5 +119,7 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev,full]"
       - run: python -m pip check
-      - run: python -c "import duckdb, pyarrow, polars, optuna, shap, plotly"
-      - run: pytest -q tests/test_optional_integrations.py
+      - name: Import optional adapters
+        run: python -c "import duckdb, pyarrow, polars, optuna, shap, plotly"
+      - name: Run optional integration tests
+        run: pytest -q tests/test_optional_integrations.py

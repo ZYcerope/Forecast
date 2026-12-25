@@ -1,31 +1,31 @@
-# API deployment security checklist
+# API deployment security
 
-The built-in APIs are local application components. They are not a complete internet-facing security perimeter.
+The built-in APIs are local application components, not a complete internet-facing security perimeter.
 
 ## Before exposing an API
 
-- Generate a unique random bearer token of at least 32 URL-safe characters for each environment.
-- Inject it through a secret manager or protected runtime environment variable. Never commit it to the repository, image, notebook, or CI log.
-- Use HTTPS at a trusted reverse proxy or API gateway. Do not expose a plain HTTP listener to untrusted networks.
-- Bind the application to a private interface and restrict inbound traffic with network policy.
-- Add gateway-level rate limits, request timeouts, body-size limits, and abuse monitoring. The application does not implement distributed rate limiting.
-- Rotate tokens after suspected exposure and remove revoked values from deployment configuration.
-- Keep production data, audit databases, backups, and application logs outside public web roots.
-- Restrict access to audit exports and ensure logs do not include bearer headers or sensitive feature values.
-- Run the security workflow and a deployment-specific review before handling real data.
+- Generate a unique random bearer secret with at least 32 URL-safe characters per environment and per service.
+- Inject the secret through a deployment secret manager or protected environment variable.
+- Never commit a real secret, put it in an image layer, include it in a notebook, or print it in a log.
+- Put internet-facing deployments behind HTTPS at a trusted reverse proxy or API gateway.
+- Bind the application to a private interface and apply network restrictions.
+- Apply gateway-level rate limits, request timeouts, body-size limits, abuse monitoring, and access logging.
+- Rotate a credential after suspected exposure and revoke the previous value.
+- Keep databases, model files, audit records and backups outside public web roots.
+- Review privacy, authorisation, tenant boundaries, backups and observability before using real data.
 
-## Runtime configuration
+## Runtime variables
 
-Inference API:
+Inference:
 
-    FORECAST_QUALITY_ENGINE_API_TOKEN=<secret-from-secret-manager>
+    FORECAST_UPDATE_API_TOKEN=<unique-secret>
 
-Governance reporting API:
+Governance reporting:
 
-    FORECAST_QUALITY_ENGINE_FOUNDATION_API_TOKEN=<different-secret>
+    FORECAST_UPDATE_FOUNDATION_API_TOKEN=<different-unique-secret>
 
-During the 0.2.x migration window, the governance API also accepts TIMBER_FOUNDATION_API_TOKEN and the inference API accepts TIMBER_API_TOKEN. Remove old variables after all deployments have migrated.
+During the 0.2.x migration window the older variables remain accepted. Remove them after all deployment environments have migrated.
 
-## Explicit limitations
+## Limits
 
-A bearer token is not user identity, role-based access control, tenant isolation, or delegated authorization. Security headers are defence-in-depth, not a substitute for TLS or a reverse proxy. The demo inference endpoint uses a transparent mean baseline and does not load a trained production model. No penetration-test or compliance certification is implied.
+A bearer token is not user identity, role-based access control, delegated authority, or tenant isolation. Security headers are defence-in-depth, not a substitute for HTTPS. The inference endpoint is an explicit mean-baseline demonstration and does not load a trained production model. The governance API is read-only reporting and is not a financial institution, payment system, or legal fiduciary service. No penetration-test or compliance certification is implied.

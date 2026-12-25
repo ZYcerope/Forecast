@@ -1,15 +1,14 @@
-# Canonical Python namespace
+# Forecast Quality Engine compatibility namespace
 
-The distribution is named forecast-quality-engine and the canonical import
-namespace is forecast_quality_engine.
+This namespace is retained for applications that adopted the earlier
+forecast_quality_engine import path.
 
-    from forecast_quality_engine import __version__
-    from forecast_quality_engine.validation import expanding_window_folds
+New applications should use forecast_update:
 
-    folds = expanding_window_folds(2184)
-    print(__version__, len(folds))
+    from forecast_update import __version__
+    from forecast_update.validation import expanding_window_folds
 
-The historical timber import namespace and timber CLI entry points remain
-available during the 0.2.x migration window. Avoid mixing objects imported
-from both namespaces in one process. Removal requires a separately announced
-major-version migration.
+The historical timber import namespace also remains available during the
+0.2.x migration period. Use one namespace consistently within a Python
+process, because loading the same implementation module under two distinct
+import names can create different class identities.

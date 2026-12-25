@@ -18,7 +18,7 @@ from timber import __version__
 
 _TOKEN = re.compile(r"^[A-Za-z0-9_-]{32,256}$")
 _IDENTIFIER = r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$"
-_BEARER = HTTPBearer(auto_error=False, scheme_name="FoundationBearerToken")
+_BEARER = HTTPBearer(auto_error=False, scheme_name="ForecastUpdateFoundationBearer")
 _BEARER_DEPENDENCY = Depends(_BEARER)
 
 
@@ -44,12 +44,13 @@ def create_foundation_app(
 ) -> FastAPI:
     """Require a high-entropy bearer token for governance data routes.
 
-    Provision the token through a deployment secret manager or the
-    FORECAST_QUALITY_ENGINE_FOUNDATION_API_TOKEN environment variable.
-    The previous TIMBER_FOUNDATION_API_TOKEN name is temporarily supported.
+    Prefer FORECAST_UPDATE_FOUNDATION_API_TOKEN from a deployment secret
+    manager. Previous 0.2.x variable names remain accepted during migration.
     The API fails closed when no token is supplied. Health is public and
     intentionally returns no application or governance data.
     """
+    if api_token is None:
+        api_token = os.environ.get("FORECAST_UPDATE_FOUNDATION_API_TOKEN")
     if api_token is None:
         api_token = os.environ.get("FORECAST_QUALITY_ENGINE_FOUNDATION_API_TOKEN")
     if api_token is None:
@@ -76,7 +77,7 @@ def create_foundation_app(
             )
 
     app = FastAPI(
-        title="Forecast Quality Engine | Governance reports",
+        title="Forecast Update | Governance reports",
         version=__version__,
         description="Authenticated read-only reporting; not a banking or payment API.",
         docs_url=None,
@@ -101,7 +102,7 @@ def create_foundation_app(
     def health():
         return {
             "status": "ok",
-            "service": "forecast-quality-engine-foundation",
+            "service": "forecast-update-foundation",
             "version": __version__,
         }
 

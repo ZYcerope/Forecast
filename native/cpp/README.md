@@ -1,13 +1,16 @@
-# C++23 reference kernels
+# Forecast Update C++23 reference kernels
 
-The C++23 library contains reference implementations for fold boundaries and regression metric arithmetic. The canonical CMake target is forecast_quality_engine_kernel. The historical timber_kernel target remains as an alias during the 0.2.x migration series.
+The C++23 library contains reference implementations for temporal fold boundaries and regression metric arithmetic. The exported CMake target is ForecastUpdate::kernel. The historical timber_kernel and forecast_quality_engine_kernel target aliases remain during the 0.2.x migration series.
 
-The metric structure exposes MAE, RMSE, optional MAPE, optional WAPE, and optional sMAPE together with eligible-row counts. Optional values preserve undefined denominator cases instead of encoding them as zero.
+## Numeric contract
 
-Build and test from the repository root:
+The metric structure exposes MAE, RMSE, optional MAPE, optional WAPE and optional sMAPE together with eligible-row counts. Optional values preserve undefined denominator cases instead of encoding them as zero. Non-finite inputs and arithmetic overflow are rejected.
 
-    cmake -S native/cpp -B build/native -DCMAKE_BUILD_TYPE=Debug -DFQE_ENABLE_SANITIZERS=ON
+## Build, test and install
+
+    cmake -S native/cpp -B build/native -DCMAKE_BUILD_TYPE=Debug -DFUP_ENABLE_SANITIZERS=ON
     cmake --build build/native --parallel
     ctest --test-dir build/native --output-on-failure
+    cmake --install build/native --prefix build/install
 
-The CI job enables AddressSanitizer and UndefinedBehaviorSanitizer. C++26 is not forced into the baseline while compiler and standard-library support remains partial.
+An installed consumer can use find_package(ForecastUpdateKernel CONFIG REQUIRED) and link ForecastUpdate::kernel. AddressSanitizer and UndefinedBehaviorSanitizer are enabled in CI.

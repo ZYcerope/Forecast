@@ -1,300 +1,328 @@
-<div align="center">
-  <a href="docs/assets/timber-mark.svg"><img src="docs/assets/timber-mark.svg" alt="Timber project mark" width="88"></a>
-  <h1>timber</h1>
-  <p><strong>Time-aware tabular regression research, validation, and evidence.</strong></p>
-  <p>Python · LightGBM · XGBoost · Rust · C++ · Julia</p>
-  <p>
-    <a href="https://github.com/ZYcerope/timber/actions/workflows/quality.yml"><img alt="Quality workflow" src="https://github.com/ZYcerope/timber/actions/workflows/quality.yml/badge.svg"></a>
-    <img alt="Version 0.2.2.1" src="https://img.shields.io/badge/version-0.2.2.1-2563EB">
-    <img alt="Python 3.14+" src="https://img.shields.io/badge/python-3.14%2B-3776AB">
-    <img alt="Julia 1.13+" src="https://img.shields.io/badge/julia-1.13%2B-9558B2">
-    <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C">
-    <img alt="MIT" src="https://img.shields.io/badge/license-MIT-16A34A">
-  </p>
-  <p><a href="#navigation">Navigate</a> · <a href="#research-design">Research design</a> · <a href="#visual-gallery">Visual gallery</a> · <a href="#quick-start">Quick start</a> · <a href="CHANGELOG.md">Changelog</a></p>
-</div>
+# Forecast Update
 
----
+**Forecasting should be evaluated in time order, with evidence you can inspect.**
 
-## Navigation
+Forecast Update is a Python-first toolkit for reproducible time-aware tabular forecasting. It brings dataset contracts, chronological validation, gradient-boosted model comparison, forecast diagnostics, and reviewable experiment records into one workflow. Rust, C++ and Julia provide independent reference checks for selected numerical and temporal contracts.
 
-| Section | What it contains | Open |
-|---|---|---|
-| Overview | Project scope, research contract, and system boundaries | [Overview](#overview) |
-| Research design | Data lineage, chronological splits, metrics, model controls | [Design](#research-design) |
-| Visual gallery | Architecture, validation, metric, and governance diagrams | [Gallery](#visual-gallery) |
-| Runtime and logos | Language and dependency roles, with upstream marks | [Stack](#runtime-and-technology-stack) |
-| Installation | Core, full analytics, and native verification profiles | [Install](#installation-profiles) |
-| Source tree | Purpose of every major package and directory | [Structure](#source-and-directory-map) |
-| Governance | Westminster workflow reference and limitations | [Governance](#westminster-governance-workspace) |
-| Documentation | Handbooks, guides, schemas, references, and citation | [Docs](#documentation-and-citation) |
-| Release history | Chronological engineering milestones | [History](CHANGELOG.md) |
+![Forecast Update architecture](docs/assets/forecast-update-pipeline.svg)
 
-## Overview
-
-Timber is a research-oriented framework for evaluating time-ordered tabular regression systems under explicit temporal constraints. It provides a consistent route from raw observations to feature contracts, chronological validation, model comparison, residual analysis, and reproducible evidence. The primary model families are LightGBM and XGBoost. They receive the same feature matrix, split boundaries, evaluation functions, and reporting conventions so comparisons do not quietly change the experiment underneath the score.
-
-The default benchmark generator creates deterministic synthetic daily data with trend, weekly and annual cycles, exogenous fields, promotion events, regime changes, and noise. Synthetic data is useful for verifying software behaviour, split boundaries, and reporting. It is not a substitute for an empirical dataset and must never be presented as real-world performance. External data must pass the same timestamp, target, schema, availability, and leakage checks before model fitting.
-
-Python owns the main package, CLI, API, experiment orchestration, and model training. Rust and C++ provide narrow reference implementations for lower-level numerical and boundary checks. Julia adds independent metric and temporal-fold verification. These languages deliberately do not duplicate the LightGBM or XGBoost trainers. Optional Polars, PyArrow, DuckDB, Optuna, SHAP, and Plotly modules extend ingestion, analytical storage, search, interpretability, and visual reporting without being imported at ordinary package startup.
-
-The repository also contains a separate Westminster Temporal Trust Foundation governance workspace. That package demonstrates programme registration, staged proposal decisions, conflict declarations, budget amendments, and an auditable local workflow. It is a software reference, not a statement that a trust or company has been legally incorporated; it does not custody funds, execute payments, or provide fiduciary services.
+[Project at a glance](#project-at-a-glance) · [Architecture](#architecture) · [Install](#installation) · [Quick start](#quick-start) · [Quality gates](#quality-and-verification) · [Release](#release-and-package-publishing)
 
 ## Project at a glance
 
-| Dimension | Current design |
+| Property | Current project contract |
 |---|---|
-| Project version | **0.2.2.1** |
+| Project name | **Forecast Update** |
+| Repository owner | ZYcerope |
+| Intended GitHub repository slug | **Forecast** (owner action still required in repository settings) |
+| Current connected repository URL | github.com/ZYcerope/timber |
+| Python distribution | forecast-update |
+| Canonical Python import | forecast_update |
+| Compatibility imports | forecast_quality_engine and timber |
+| Command-line entry point | forecast-update |
+| Foundation command | forecast-update-foundation |
+| Project version | **0.2.2.2** |
+| Version date | **25 December 2026** |
+| Current lifecycle state | Engineering candidate; not yet published to PyPI or GitHub Releases |
+| License | MIT |
 | Primary runtime | Python 3.14+ |
-| Model families | LightGBM and XGBoost |
-| Validation | 8 expanding folds · 90-row test windows · 14-row embargo |
-| Minimum training history | 540 observations |
-| Final holdout | 180 chronological observations, evaluated after selection |
-| Native references | Rust, C++20, Julia 1.13+ |
-| Optional analytics | Polars, PyArrow, DuckDB, Optuna, SHAP, Plotly |
-| Governance module | Westminster programme workflow reference |
-| License | MIT for this repository; third-party marks and dependencies retain their own terms |
+| Python CI matrix | 3.14.11 and 3.15.3 |
+| Native reference toolchains | Rust 1.101.0, C++23, Julia 1.13.5 |
+| Core estimators | LightGBM and XGBoost |
+| Temporal policy | Expanding-window validation with an explicit embargo and sealed final holdout |
+| Core evidence | Dataset fingerprint, configuration, fold records, metrics, timing and environment metadata |
+| Optional research tools | Optuna, SHAP and Plotly |
+| Optional columnar tools | Polars, PyArrow and DuckDB |
+| API boundary | Authenticated local demonstration and read-only governance reporting |
+| CI / security | Python matrix, Rust lint and tests, C++ sanitizers, Julia conformance, dependency and secret scanning |
 
-## Research design
+The version shown here is the engineering version being prepared for 25 December 2026. It is not a claim that a package index upload, GitHub Release, or signed release artifact already exists.
 
-The workflow treats chronology and information availability as data contracts, not optional settings. Input validation rejects duplicate or unsorted timestamps and non-finite targets. Calendar features are derived from timestamps. Lagged and rolling features live in the nested timber.data.features package and shift the target before calculating windows, preventing the current target from appearing in its own predictors. The earlier timber.features import path remains as a compatibility re-export. Experiment profiles are parsed and hashed before training. Fold boundaries are fixed and shared between model families.
+## What the project is designed to do
 
-<div align="center">
-  <a href="docs/assets/data-lineage.svg"><img src="docs/assets/data-lineage.svg" alt="Timber data lineage" width="96%"></a>
-</div>
+Forecast Update supports a repeatable research path:
 
-### Validation contract
+1. **Validate the input.** Check required columns, chronological ordering, unique timestamps, finite targets, and bounded CSV ingestion.
+2. **Construct predictors.** Combine approved numeric source fields with calendar features and optional lag or rolling features.
+3. **Plan evaluation in time order.** Generate expanding-window folds with a declared embargo. Random shuffling is not used for the default forecast evaluation.
+4. **Compare model candidates fairly.** LightGBM and XGBoost share the same feature matrix, fold plan, scoring implementation, and development-only selection metric.
+5. **Measure against simple baselines.** Last-value and seasonal-naive results are reported separately so a more complex model is not mistaken for progress merely because it ran.
+6. **Inspect forecast quality.** Report absolute and percentage errors, residual summaries, distribution-shift indicators, and optional tree explanations.
+7. **Preserve the evidence.** Store model parameters, software versions, dataset fingerprint, timing summaries, fold boundaries, and a machine-readable artifact manifest.
+8. **Review the final holdout once.** Use the final holdout only after model selection is frozen.
 
-| Control | Default | Interpretation |
-|---|---:|---|
-| Fold strategy | Expanding window | Training history grows over time |
-| Folds | 8 | Non-overlapping validation windows |
-| Validation width | 90 rows | Same evaluation horizon per fold |
-| Embargo | 14 rows | Excludes observations immediately before each test window |
-| Minimum history | 540 rows | Rejects undersized split requests |
-| Final holdout | 180 rows | Kept outside tuning and champion selection |
-| Holdout gap | 14 rows | Separates development from final evaluation |
+### Core evaluation contract
 
-<div align="center">
-  <a href="docs/assets/temporal-scorecard.svg"><img src="docs/assets/temporal-scorecard.svg" alt="Temporal validation scorecard" width="96%"></a>
-</div>
+| Contract | Rule |
+|---|---|
+| Observation grain | One row per observation timestamp for the default single-series workflow |
+| Date column | Required, parseable, unique, and chronological |
+| Target | Required, numeric, finite, and excluded from predictors |
+| Source predictors | Numeric or explicitly encoded before training |
+| Predictor availability | Must be known at the forecast origin for the requested horizon |
+| Feature leakage | Timestamp and target are not passed directly to estimators |
+| Development folds | Expanding windows, non-overlapping test windows |
+| Embargo | Explicitly excluded between training and test partitions |
+| Model selection | Development folds only |
+| Final holdout | Sealed during tuning and candidate selection; evaluated after selection |
+| Baselines | Diagnostic references, not booster candidates |
+| Percentage metrics | Undefined denominators are returned as null, not fabricated zeros |
+| Reproducibility | Seed, parameters, versions, platform, source frame fingerprint and split metadata are recorded |
 
-### Regression scorecard
+### Metric semantics
 
-| Metric | Measures | Read with |
+| Metric | Interpretation | Boundary policy |
 |---|---|---|
-| MAE | Average absolute error in target units | Typical miss size |
-| RMSE | Square-root mean squared error | Sensitivity to large misses |
-| MAPE | Percentage error on non-zero targets | Included-row count and target scale |
-| Bias | Mean signed residual | Direction of systematic error |
-| Residual quantiles | Shape of prediction errors | Regime and time-window diagnostics |
-| PSI | Distribution shift between reference and current samples | Binning policy and sample windows |
+| MAE | Mean absolute error in target units | Requires a non-empty finite vector |
+| RMSE | Square root of mean squared error | Requires finite arithmetic |
+| MAPE | Mean absolute percentage error | Excludes target rows whose absolute value is at or below epsilon |
+| WAPE | Aggregate absolute error divided by aggregate absolute target magnitude | Undefined when its aggregate denominator is at or below epsilon |
+| sMAPE | Symmetric percentage error | Excludes rows where both absolute values are effectively zero |
+| MASE | MAE divided by a seasonal-naive training scale | Scale is derived from the training prefix only |
 
-<div align="center">
-  <a href="docs/assets/metric-panels.svg"><img src="docs/assets/metric-panels.svg" alt="Regression metric interpretation panel" width="96%"></a>
-</div>
+Percentage values are reported in percentage points. The metric implementation returns eligible-row counts and denominators where they affect interpretation. MASE is intentionally calculated from training history only; validation or holdout targets must never be used to estimate its scale.
 
-MAPE excludes zero and near-zero target values under a documented epsilon. The output includes the included-row count. A single aggregate score is not enough to establish model quality; inspect residual distribution, temporal variation, data shift, and holdout boundaries.
+## Architecture
 
-### Model comparison rules
+The source tree separates data contracts, features, validation, training, diagnostics, artifacts, command-line orchestration, and governance. Python remains the authoritative training runtime. Native implementations are narrow reference routines, not separate estimator stacks.
 
-| Control | LightGBM | XGBoost |
+![Forecast Update quality pipeline](docs/assets/forecast-update-pipeline.svg)
+
+| Layer | Responsibility | Main implementation |
 |---|---|---|
-| Input rows | Shared | Shared |
-| Feature columns | Shared | Shared |
-| Split boundaries | Shared | Shared |
-| Metric implementation | Shared | Shared |
-| Search objective | Mean development-fold MAE | Mean development-fold MAE |
-| Holdout access | After selection is frozen | After selection is frozen |
+| Data intake | Bounded CSV loading and input schema validation | src/timber/data/ |
+| Feature engineering | Calendar, lag and rolling features | src/timber/data/features/ |
+| Evaluation | Error metrics and temporal fold geometry | src/timber/metrics.py and src/timber/validation.py |
+| Model fitting | Shared LightGBM / XGBoost evaluation | src/timber/training.py |
+| Diagnostics | Residual and drift summaries | src/timber/diagnostics/ |
+| Experiments | Validated experiment profiles and stable configuration digests | src/timber/experiments/ |
+| Artifacts | SHA-256 manifest generation and verification | src/timber/artifacts/ |
+| Optional analytics | Columnar analytics, tuning and explanation | warehouse.py, polars_bridge.py, tuning.py, explainability.py |
+| API | Authenticated inference demonstration and read-only governance reports | src/timber/api.py and src/timber/foundation/ |
+| Native conformance | Fold and metric reference implementations | native/rust/, native/cpp/, native/julia/ |
+| Quality automation | Tests, lint, coverage, security and release workflows | .github/workflows/ |
 
-## Visual gallery
+## Installation
 
-The diagrams below are original SVG source assets created for this repository. Select a figure to open its full-resolution vector source.
+Python 3.14 or newer is required. The distribution is being prepared under the name forecast-update. Until its first PyPI release is published, install from a local checkout.
 
-| Visual | Purpose | Source |
-|---|---|---|
-| <a href="docs/assets/architecture.svg"><img src="docs/assets/architecture.svg" alt="Research pipeline" width="320"></a> | Main research architecture | [SVG](docs/assets/architecture.svg) |
-| <a href="docs/assets/validation.svg"><img src="docs/assets/validation.svg" alt="Expanding-window split" width="320"></a> | Chronological split geometry | [SVG](docs/assets/validation.svg) |
-| <a href="docs/assets/data-lineage.svg"><img src="docs/assets/data-lineage.svg" alt="Data lineage" width="320"></a> | Data and artefact lineage | [SVG](docs/assets/data-lineage.svg) |
-| <a href="docs/assets/metric-panels.svg"><img src="docs/assets/metric-panels.svg" alt="Metric interpretation" width="320"></a> | Regression metric semantics | [SVG](docs/assets/metric-panels.svg) |
-| <a href="docs/assets/stack.svg"><img src="docs/assets/stack.svg" alt="Technology stack" width="320"></a> | Software layers | [SVG](docs/assets/stack.svg) |
-| <a href="docs/assets/foundation-governance.svg"><img src="docs/assets/foundation-governance.svg" alt="Foundation governance" width="320"></a> | Governance lifecycle | [SVG](docs/assets/foundation-governance.svg) |
-| <a href="docs/assets/palette.svg"><img src="docs/assets/palette.svg" alt="Chart palette" width="320"></a> | Chart colour contract | [SVG](docs/assets/palette.svg) |
-
-<details>
-<summary><strong>Open the visual conventions</strong></summary>
-
-| Colour | Role | Use |
-|---|---|---|
-| Blue | Primary model / source | LightGBM, core package, source data |
-| Red | Secondary model / hard boundary | XGBoost, rejected or terminal state |
-| Green | Validated state | Successful validation, accepted workflow |
-| Yellow | Boundary / embargo | Temporal gap, review gate |
-| Orange | Caution / review | Risk stage and attention markers |
-| White | Canvas | Diagram backgrounds and report surfaces |
-
-All diagrams include text labels so colour is not the only way to distinguish states. SVG source is preferred over raster screenshots because labels remain legible when enlarged.
-</details>
-
-## Runtime and technology stack
-
-The logos are linked from upstream technology sources. The table describes each dependency's role in this repository; a logo is not a claim of sponsorship or endorsement. DuckDB is shown as a text link rather than a graphical mark because its current trademark rules distinguish factual references from logo use.
-
-| Technology | Logo / link | Role in timber |
-|---|---|---|
-| Python | <a href="https://www.python.org/"><img alt="Python logo" src="https://cdn.simpleicons.org/python/3776AB" height="32"></a> | Primary runtime, package, CLI, API, training |
-| LightGBM | <a href="https://github.com/lightgbm-org/LightGBM"><img alt="LightGBM logo" src="https://raw.githubusercontent.com/lightgbm-org/LightGBM/main/docs/logo/LightGBM_logo_black_text.svg" height="32"></a> | Gradient-boosted tree baseline |
-| XGBoost | <a href="https://github.com/dmlc/xgboost"><img alt="XGBoost logo" src="https://xgboost.ai/images/logo/xgboost-logo-trimmed.png" height="32"></a> | Second tree-boosting baseline |
-| Rust | <a href="https://www.rust-lang.org/"><img alt="Rust logo" src="https://cdn.simpleicons.org/rust/000000" height="32"></a> | Native reference routines |
-| C++20 | <a href="https://isocpp.org/"><img alt="C++ logo" src="https://cdn.simpleicons.org/cplusplus/00599C" height="32"></a> | Native reference routines |
-| CMake | <a href="https://cmake.org/"><img alt="CMake logo" src="https://cdn.simpleicons.org/cmake/064F8C" height="32"></a> | C++ build and test orchestration |
-| Julia | <a href="https://julialang.org/"><img alt="Julia logo" src="https://cdn.simpleicons.org/julia/9558B2" height="32"></a> | Independent numeric and split audit |
-| Polars | <a href="https://pola.rs/"><img alt="Polars logo" src="https://cdn.simpleicons.org/polars/CD792C" height="32"></a> | Optional large-table ingestion |
-| Plotly | <a href="https://plotly.com/python/"><img alt="Plotly logo" src="https://cdn.simpleicons.org/plotly/3F4F75" height="32"></a> | Interactive HTML visual reports |
-| DuckDB | <a href="https://duckdb.org/">DuckDB documentation</a> | Analytical SQL over Parquet archives |
-| PyArrow / Apache Arrow | <a href="https://arrow.apache.org/visual_identity/"><img alt="Apache Arrow official logo" src="https://arrow.apache.org/img/arrow-logo_horizontal_black-txt_white-bg.svg" height="30"></a> | Columnar interchange and Parquet |
-| Optuna / SHAP | <a href="https://optuna.org/">Optuna</a> · <a href="https://shap.readthedocs.io/">SHAP</a> | Search and tree attribution |
-
-<details>
-<summary><strong>Dependency profiles and installation weight</strong></summary>
-
-| Profile | Includes | When to install |
-|---|---|---|
-| Core | NumPy, pandas, scikit-learn, LightGBM, XGBoost, Matplotlib, FastAPI | Standard modelling and governance |
-| dev | pytest, pytest-cov, Ruff, mypy, HTTPX | Testing and maintenance |
-| lakehouse | DuckDB, PyArrow, Polars | Large files and analytical archives |
-| research | Optuna, SHAP | Search and explanation |
-| visuals | Plotly | Interactive HTML charts |
-| full | lakehouse + research + visuals | Complete optional research environment |
-
-The full profile is intentionally heavy and includes several native or compiled dependencies. It is optional. Core imports do not load the full analytics stack.
-</details>
-
-## Installation profiles
-
-Core development install:
-
+    git clone https://github.com/ZYcerope/timber.git
+    cd timber
     python -m venv .venv
     source .venv/bin/activate
     python -m pip install --upgrade pip
     python -m pip install -e ".[dev]"
 
-Full analytics install:
+On Windows PowerShell, activate the environment with:
 
-    python -m pip install -e ".[dev,full]"
+    .venv\Scripts\Activate.ps1
 
-The package requires Python 3.14 or newer. The Julia audit layer requires Julia 1.13 or newer. Rust and C++ reference tests are optional for Python-only users.
+After the package has actually been published, the intended end-user installation will be:
+
+    python -m pip install forecast-update
+
+### Optional dependency profiles
+
+Keep the default environment focused. Optional integrations are installed only when their features are required.
+
+| Extra | Packages | Use |
+|---|---|---|
+| dev | pytest, pytest-cov, Ruff, mypy, HTTPX, Hypothesis | Tests, linting, typing and property checks |
+| security | Bandit, pip-audit | Static security checks and dependency advisories |
+| release | build, twine | Build and validate distribution artifacts |
+| lakehouse | DuckDB, PyArrow, Polars | Columnar ingestion and analytical archives |
+| research | Optuna, SHAP | Hyperparameter search and model attribution |
+| visuals | Plotly | Interactive HTML reports |
+| full | lakehouse + research + visuals | Complete optional research environment |
+
+The optional full profile is intentionally heavier and can include compiled dependencies. It is not required for core package imports. Adding a library without a concrete runtime use would increase installation and supply-chain costs without making the forecasting workflow better.
 
 ## Quick start
 
-Run the default benchmark:
+### Inspect temporal folds
 
-    timber benchmark --seed 20261224
+    from forecast_update.validation import expanding_window_folds
 
-Run the modular feature and diagnostic example:
+    folds = expanding_window_folds(
+        rows=2_184,
+        n_splits=8,
+        test_size=90,
+        gap=14,
+        min_train_size=540,
+    )
 
+    for fold in folds:
+        print(fold.to_dict())
+
+Fold positions are zero-based and end-exclusive in Python. The embargo gap is excluded from both the training prefix and the subsequent test window.
+
+### Calculate forecast metrics
+
+    from forecast_update.metrics import regression_metrics
+
+    result = regression_metrics(
+        y_true=[120.0, 132.0, 0.0, 149.0],
+        y_pred=[123.0, 128.0, 4.0, 151.0],
+    )
+
+    print(result["mae"])
+    print(result["rmse"])
+    print(result["wape_pct"])
+
+### Run the benchmark
+
+    forecast-update benchmark --seed 20261225 --n-estimators 700 --n-jobs 4
+
+Write the report to a file:
+
+    forecast-update benchmark --seed 20261225 --output artifacts/benchmark.json
+
+Print the installed version:
+
+    forecast-update version
+
+### Run the examples
+
+    python examples/quickstart.py
     python examples/research/feature_audit.py
-
-Run the Westminster governance demonstration:
-
     python examples/westminster_demo.py
 
-Initialise a local programme workspace:
+The default synthetic benchmark exists to test software behaviour. Synthetic results are not evidence that a model will perform well on a real operational dataset.
 
-    timber-foundation --database ./workspace.sqlite3 init
+## APIs and security boundaries
 
-Run the test suite:
+The inference API is a local demonstration. It computes a mean baseline and explicitly reports that no trained production model is loaded. It is not a hosted forecast service.
 
+The governance API is a read-only reporting surface for the project's local Westminster reference workflow. It is not a bank, payment processor, legal trust administration system, or identity provider.
+
+### Runtime credentials
+
+Inference:
+
+    FORECAST_UPDATE_API_TOKEN=<unique-high-entropy-secret>
+
+Governance reporting:
+
+    FORECAST_UPDATE_FOUNDATION_API_TOKEN=<different-unique-secret>
+
+Use distinct secrets per environment and inject them through a secret manager or protected runtime configuration. The previous 0.2.x variable names remain accepted temporarily for migration. Never commit real credentials or publish them in logs.
+
+Before exposing an API beyond localhost, deployments need HTTPS at a trusted proxy or gateway, network restrictions, request/body limits, rate limiting, monitoring, secret rotation, access controls, and a deployment-specific security review. A bearer token alone is not user identity, role-based access control, or tenant isolation.
+
+See [API deployment security](docs/security/API_DEPLOYMENT.md), [the threat model](docs/security/THREAT_MODEL.md), and [the supply-chain policy](docs/security/SUPPLY_CHAIN.md).
+
+## Native reference implementations
+
+| Language | Baseline | Scope | Verification |
+|---|---|---|---|
+| Rust | 1.101.0 stable | Parallel numerical reference calculations and temporal fold boundaries | rustfmt, Clippy, Cargo tests, cargo-audit |
+| C++ | C++23 | Small reference kernels for fold geometry and metric parity | CMake, CTest, AddressSanitizer, UndefinedBehaviorSanitizer |
+| Julia | 1.13.5 stable | Independent metric and temporal-boundary checks | Pkg.test() |
+
+Python remains the primary training, feature, reporting and API runtime. The C++ baseline is C++23 rather than experimental C++26 features because compiler and standard-library support remains partial across platforms. Rust and Julia use established libraries and standard facilities only where they add concrete value; the project does not collect dependencies as decoration.
+
+## Quality and verification
+
+The pull request CI matrix is intended to check:
+
+- Python 3.14.11 and 3.15.3 installation, dependency consistency, compilation, folder documentation, Ruff, and pytest coverage.
+- Rust formatting, Clippy warnings-as-errors, and unit tests.
+- C++ compilation and CTest with AddressSanitizer and UndefinedBehaviorSanitizer.
+- Julia numerical and temporal conformance.
+- The optional analytics stack as a separate installation and integration job.
+- Gitleaks, Python dependency auditing, Bandit, and Cargo advisory checks.
+
+Run the Python checks locally:
+
+    python -m pip install -e ".[dev,security]"
+    python -m pip check
+    python -m compileall -q src tests
+    python scripts/check_folder_docs.py
+    python scripts/check_version.py
     ruff check .
     pytest --cov=timber --cov-report=term-missing
-    python scripts/check_folder_docs.py
 
-Run Julia's independent numerical checks:
+Run Rust checks:
 
-    julia --project=native/julia -e 'using Pkg; Pkg.test()'
+    cargo fmt --all -- --check --manifest-path native/rust/Cargo.toml
+    cargo clippy --all-targets --all-features --manifest-path native/rust/Cargo.toml -- -D warnings
+    cargo test --all-targets --all-features --manifest-path native/rust/Cargo.toml
 
-Build and test the C++ reference routines:
+Run C++ checks:
 
-    cmake -S native/cpp -B build/native -DCMAKE_BUILD_TYPE=Release
+    cmake -S native/cpp -B build/native -DCMAKE_BUILD_TYPE=Debug -DFUP_ENABLE_SANITIZERS=ON
     cmake --build build/native --parallel
     ctest --test-dir build/native --output-on-failure
 
-## Source and directory map
+Run Julia checks:
 
-| Directory | Responsibility | Entry point |
-|---|---|---|
-| src/timber/data/ | Synthetic data, CSV loading, input contracts | [Data README](src/timber/data/README.md) |
-| src/timber/data/features/ | Canonical calendar, lag, and rolling feature implementations | [Feature README](src/timber/data/features/README.md) |
-| src/timber/features/ | Backward-compatible feature imports | [Compatibility README](src/timber/features/README.md) |
-| src/timber/evaluation/ | Metric and temporal validation interfaces | [Evaluation README](src/timber/evaluation/README.md) |
-| src/timber/diagnostics/ | Distribution drift and residual reports | [Diagnostics README](src/timber/diagnostics/README.md) |
-| src/timber/artifacts/ | SHA-256 evidence manifests | [Artifacts README](src/timber/artifacts/README.md) |
-| src/timber/experiments/ | Experiment profile validation and hashes | [Experiments README](src/timber/experiments/README.md) |
-| src/timber/foundation/ | Westminster governance reference workflow | [Foundation README](src/timber/foundation/README.md) |
-| src/timber/ | Public package interfaces and orchestration | [Package README](src/timber/README.md) |
-| native/rust/ | Rust reference routines | [Rust README](native/rust/README.md) |
-| native/cpp/ | C++20 / CMake reference routines | [C++ README](native/cpp/README.md) |
-| native/julia/ | Julia metric and temporal parity checks | [Julia README](native/julia/README.md) |
-| data/ | Synthetic fixture metadata and feature catalogue | [Data README](data/README.md) |
-| configs/experiments/ | Model and search profiles | [Config README](configs/experiments/README.md) |
-| docs/ | Handbooks, guides, schemas, references, SVGs | [Docs README](docs/README.md) |
-| tests/ | Python tests and governance contracts | [Tests README](tests/README.md) |
+    julia --project=native/julia -e 'using Pkg; Pkg.test()'
 
-Every project directory contains a local README describing its role and expected contents. CI checks that rule.
+A passing CI run is evidence about the exact commit, runner, dependency resolution and test matrix that ran. It is not a proof of zero defects on every operating system, dataset or deployment.
 
-## Westminster governance workspace
+## Repository map
 
-The foundation package is intentionally separate from model training. Its local workflow demonstrates programme registration, category allowlists, per-award caps, risk-based review stages, submitter separation, conflicts and abstention, revision history, independent finance/trustee budget amendments, committed-budget checks, and a SHA-256-linked audit journal.
-
-<div align="center">
-  <a href="docs/assets/foundation-governance.svg"><img src="docs/assets/foundation-governance.svg" alt="Westminster governance workflow" width="96%"></a>
-</div>
-
-| Capability | Implemented boundary |
+| Path | Purpose |
 |---|---|
-| Programme and proposal records | SQLite transactional service |
-| Review path | Programme, finance, risk, trustee roles |
-| Conflicts | Declared before decision; conflicted reviewer abstains |
-| Revision | Original applicant resubmits; decision history retained |
-| Budget amendment | Independent finance and trustee decisions |
-| Commitment ceiling | Checked atomically on final approval |
-| Audit | Canonical JSON events linked with SHA-256 hashes |
-| Reporting | Read-only FastAPI routes and Matplotlib / Plotly reports |
+| src/timber/data/ | Data intake, schema contracts and synthetic sources |
+| src/timber/data/features/ | Calendar, lag and rolling feature construction |
+| src/timber/evaluation/ | Stable import layer for metrics and temporal validation |
+| src/timber/diagnostics/ | Residual and distribution-shift analysis |
+| src/timber/experiments/ | Experiment profile loading and configuration identity |
+| src/timber/artifacts/ | Artifact manifests and digest verification |
+| src/timber/foundation/ | Local governance reference service and reporting API |
+| src/forecast_update/ | Canonical Python import namespace |
+| src/forecast_quality_engine/ | Compatibility import namespace |
+| configs/ | Default settings and named model profiles |
+| data/ | Synthetic fixtures and feature catalogues |
+| examples/ | Reproducible minimal and research examples |
+| scripts/ | Version checks, packaging validation and runnable demos |
+| native/rust/ | Rust reference kernels |
+| native/cpp/ | C++23 reference kernels and sanitizer tests |
+| native/julia/ | Julia audit package and conformance tests |
+| docs/ | Architecture, benchmark protocol, guides, handbook and security |
+| tests/ | Unit, integration, regression and contract tests |
+| .github/workflows/ | Quality, security and release automation |
 
-The audit chain is tamper-evident, not tamper-proof. It does not prove who made a declaration, whether a statement is true, or whether money moved. This is not a legal trust administration system, a bank, a payment processor, or a fiduciary service. Live use would require legal review, identity and authorisation systems, signed independent archives, privacy controls, backups, monitoring, and reconciliation with authoritative financial records.
+Every active project directory should have a concise README that describes its role, expected contents and local verification command. The CI folder-documentation check guards that convention.
 
-## Documentation and citation
+## Release and package publishing
 
-| Resource | Scope |
-|---|---|
-| [Handbooks](docs/handbook/README.md) | Design principles, validation, controls, and operational policy |
-| [Guides](docs/guides/README.md) | Installation and repeatable workflows |
-| [References](docs/REFERENCES.md) | Research papers and method citations |
-| [Asset policy](docs/ASSET_POLICY.md) | Logo sources, licenses, and trademark boundaries |
-| [Citation metadata](CITATION.cff) | Machine-readable citation information |
-| [Changelog](CHANGELOG.md) | Versioned engineering milestone history |
+The intended release sequence is tag-driven and gated:
 
-To cite this repository, use the metadata in CITATION.cff. Algorithm and methodology references are listed in docs/REFERENCES.md.
+1. Update the version contract and dated changelog entry.
+2. Run all quality and security workflows on the exact release commit.
+3. Build wheel and source distribution in a clean environment.
+4. Validate metadata and artifacts before any upload.
+5. Publish to PyPI through a configured Trusted Publisher using GitHub OIDC.
+6. Create the corresponding GitHub Release with the same version tag and generated release notes.
 
-## README interaction model
+The publishing workflow is prepared in .github/workflows/release.yml. It requires the PyPI project and its Trusted Publisher relationship to be configured by the owner. For the current repository location, configure owner ZYcerope, repository timber, workflow release.yml, and environment pypi. After renaming the GitHub repository to Forecast, update the trusted-publisher repository field to Forecast as well.
 
-This page uses linked visual assets, anchor navigation, comparison tables, and collapsible sections. GitHub renders Markdown and safe HTML but does not execute arbitrary JavaScript embedded in a README. The actual interactive research charts are generated as Plotly HTML by the optional visualization module; open those report files in a browser after generating them. Static SVG diagrams remain directly zoomable and have links to their source.
+No package upload or GitHub Release is claimed by this engineering branch. Release automation must be configured and then deliberately triggered by a reviewed version tag.
 
-## Asset and license notes
+## Migration and naming
 
-The repository source is MIT-licensed. Third-party libraries and vendor marks keep their own licenses and trademark terms. Simple Icons is a catalogue, not a blanket license for every brand mark it contains; individual icon terms must be checked before redistribution. Remote marks are used for identification, not endorsement. The Timber mark and diagrams in docs/assets are original project artwork. See [the complete asset policy](docs/ASSET_POLICY.md).
+Forecast Update is the canonical project title and forecast-update is the intended Python distribution. The canonical import path is forecast_update. The older timber and forecast_quality_engine import paths remain during the 0.2.x migration series.
 
-## Current limitations
+The requested GitHub repository slug is Forecast. The connected GitHub integration can inspect and update branches, files, commits and pull requests, but it does not expose the repository-settings rename operation. The slug therefore remains timber until the owner renames it in GitHub repository Settings → General → Repository name. GitHub documents that the old repository URL and Git operations redirect after a rename, but existing local clones should still update their origin URL.
 
-- Included benchmark datasets are synthetic.
-- Panel fixtures are present, but the default trainer is a single-series workflow.
-- The inference API includes an explicit demo fallback and does not claim that a production model artifact is loaded.
-- The governance API is read-only; privileged mutation is performed through the local service layer.
-- Audit hashes detect many accidental or partial edits but are not a substitute for digital signatures and independent storage.
-- Performance claims require measured hardware, repeatable runs, and disclosed configurations.
+The names Forecast and Forecast Update are descriptive, not evidence of trademark clearance or permanent package-name availability. Review relevant trademark and distribution-index records before commercial use.
 
-## Release
+## Documentation
 
-Current engineering version: **0.2.2.1** · 24 December 2026.
+- [Architecture](docs/architecture.md)
+- [Identity and migration](docs/identity-and-migration.md)
+- [Benchmark protocol](docs/BENCHMARK_PROTOCOL.md)
+- [Dependency policy](docs/DEPENDENCIES.md)
+- [Native reference contract](docs/NATIVE.md)
+- [Security engineering](docs/security/README.md)
+- [Operational guides](docs/guides/README.md)
+- [Engineering handbook](docs/handbook/README.md)
+- [Research references](docs/REFERENCES.md)
+- [Changelog](CHANGELOG.md)
+- [Citation metadata](CITATION.cff)
 
-See [CHANGELOG.md](CHANGELOG.md) for the dated milestone sequence.
+## License
+
+MIT. See [LICENSE](LICENSE).

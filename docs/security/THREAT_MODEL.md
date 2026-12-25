@@ -1,41 +1,43 @@
-# Threat model and security controls
+# Forecast Update threat model and security controls
 
 ## Scope
 
-Timber is a research and local governance workflow, not a hosted financial service. Security controls are applied to data ingestion, model execution, artifact integrity, SQLite records, read-only APIs, native reference kernels, dependencies, and CI. The baseline is OWASP ASVS 5.0.0, used as a checklist rather than a certification claim.
+Forecast Update is a research and local forecasting workflow, not a hosted financial service. Security controls apply to data ingestion, model execution, artifact integrity, SQLite records, read-only APIs, native reference kernels, dependencies, and CI. OWASP ASVS 5.0.0 is used as a checklist, not a certification claim.
 
 ## Assets
 
 - Governance records, applicants, proposal rationales, decisions, and audit payloads.
 - Local SQLite database and journal files.
 - Input datasets, experiment profiles, model artifacts, and benchmark reports.
-- API bearer tokens, CI credentials, and package metadata.
+- API bearer tokens, CI credentials, package metadata, and release artifacts.
 - Build and dependency information used to reproduce a run.
 
 ## Trust boundaries
 
 1. Local filesystem to CSV loader.
 2. JSON profiles to experiment registry.
-3. HTTP client to governance reporting API.
+3. HTTP client to authenticated governance reporting API.
 4. Process to SQLite database and audit journal.
 5. Python runtime to native code and third-party packages.
 6. Pull requests and repository content to GitHub Actions runners.
+7. Tag-triggered build workflow to the isolated publishing job.
 
 ## Threats and controls
 
 | Threat | Control | Verification |
 |---|---|---|
-| Oversized CSV and memory exhaustion | File-byte, row, and column limits; no automatic archive decompression | Loader boundary tests |
+| Oversized CSV and memory exhaustion | File-byte, row and column limits; no archive decompression | Loader boundary tests |
 | Duplicate or malformed fields | Header uniqueness and strict schema validation | Loader tests |
-| Public disclosure of governance records | Bearer token required; fail-closed without configured token | API authentication tests |
-| Token guessing and comparison leakage | High-entropy token format and constant-time comparison | API tests; secret-manager policy |
-| Browser caching, framing, or MIME sniffing | No-store, CSP, X-Frame-Options, nosniff, no-referrer | Response-header tests |
+| Public disclosure of governance records | Bearer token required; fail-closed when unconfigured | API authentication tests |
+| Token guessing and comparison leakage | High-entropy token format and constant-time comparison | API tests and secret-manager policy |
+| Browser caching, framing or MIME sniffing | No-store, CSP, X-Frame-Options, nosniff and no-referrer | Response-header tests |
 | SQLite disclosure | Regular non-symlink database file; owner-only POSIX mode | Filesystem tests |
 | Audit-chain memory exhaustion | Streaming verification in bounded batches | Audit regression tests |
-| Native numeric overflow | Checked integer arithmetic and finite-result checks | Rust/C++ tests |
+| Numeric overflow | Checked Rust/C++ arithmetic and finite Python metric results | Native and Python boundary tests |
 | Vulnerable dependencies | pip-audit and cargo-audit in CI; Dependabot | Security workflow |
-| Committed secrets | Gitleaks scan | Security workflow |
-| Workflow supply-chain compromise | Full action SHA pins; read-only token permissions | Workflow review |
+| Committed secrets | Gitleaks scan | Security workflow and release gate |
+| Workflow supply-chain compromise | Full action SHA pins; read-only build token; separated OIDC publishing job | Workflow review |
+| Unreviewed package release | Version/tag contract, artifact validation, protected pypi environment | Release workflow |
 
 ## API deployment requirements
 
@@ -51,6 +53,6 @@ The application fails closed when no API token is configured. The public health 
 
 ## Residual risks
 
-The repository does not provide hosted key management, TLS termination, multi-tenant authorization, an identity provider, WAF/rate limiting, backup encryption, or an external penetration test. Those controls belong to the deployment architecture.
+The repository does not provide hosted key management, TLS termination, multi-tenant authorization, an identity provider, WAF/rate limiting, backup encryption, or an external penetration test. Those controls belong to the deployment architecture. A hash chain is not a digital signature and does not prove control of the host or database.
 
-Run dependency and secret scans on pushes, pull requests, and weekly. Reassess the threat model when routes, persistence, file ingestion, model loading, or permission boundaries change.
+Run dependency and secret scans on pushes, pull requests, and weekly. Reassess this model when routes, persistence, file ingestion, model loading, or permission boundaries change.

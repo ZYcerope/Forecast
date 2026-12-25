@@ -1,6 +1,6 @@
-# Security policy
+# Forecast Update security policy
 
-Forecast Quality Engine is maintained as a research and local workflow reference. Security fixes are applied to the current development branch. Older snapshots may not receive fixes; use the latest reviewed commit and rerun the security workflow before deployment.
+Forecast Update is maintained as a research and local workflow reference. Security fixes are applied to the current development branch. Older snapshots may not receive fixes; use the latest reviewed commit and rerun the security workflow before deployment.
 
 ## Supported versions
 
@@ -20,4 +20,4 @@ The maintainer will assess severity and affected versions, prepare a fix, add re
 
 This repository is a research and local workflow reference. Testing against third-party systems, accounts, infrastructure, or networks is outside scope unless the owner explicitly authorises it. Do not attempt denial-of-service, data exfiltration, or destructive testing against public deployments.
 
-See the API deployment security guide in docs/security/API_DEPLOYMENT.md for runtime controls and limitations.
+See docs/security/API_DEPLOYMENT.md for runtime controls and limitations.

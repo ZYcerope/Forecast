@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.metadata
+import json
 import os
 import platform
 from collections.abc import Callable, Sequence
@@ -174,8 +175,22 @@ def _baseline_report(
 
 
 def _dataset_fingerprint(frame: pd.DataFrame) -> str:
+    """Hash schema and row values so renames and dtype changes alter identity."""
+    schema = [
+        {"name": str(column), "dtype": str(frame[column].dtype)}
+        for column in frame.columns
+    ]
+    schema_bytes = json.dumps(
+        schema,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
     hashed = pd.util.hash_pandas_object(frame, index=False, categorize=True)
-    return hashlib.sha256(hashed.to_numpy(dtype=np.uint64).tobytes()).hexdigest()
+    digest = hashlib.sha256()
+    digest.update(schema_bytes)
+    digest.update(b"\\0")
+    digest.update(hashed.to_numpy(dtype=np.uint64).tobytes())
+    return digest.hexdigest()
 
 
 def evaluate(

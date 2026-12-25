@@ -17,7 +17,7 @@ def _finite_vector(values: object, name: str) -> np.ndarray:
     """Convert a numeric input to a finite float64 vector."""
     try:
         vector = np.asarray(values, dtype=np.float64).reshape(-1)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError(f"{name} must be a one-dimensional numeric sequence") from exc
     if vector.size == 0:
         raise ValueError(f"{name} must not be empty")
@@ -57,63 +57,84 @@ def regression_metrics(
     ):
         raise ValueError("seasonal_period must be a positive integer")
 
-    error = predicted - actual
-    absolute_error = np.abs(error)
-    absolute_actual = np.abs(actual)
-    absolute_prediction = np.abs(predicted)
+    try:
+        with np.errstate(over="raise", invalid="raise", divide="raise"):
+            error = predicted - actual
+            absolute_error = np.abs(error)
+            absolute_actual = np.abs(actual)
+            absolute_prediction = np.abs(predicted)
 
-    mape_mask = absolute_actual > epsilon_value
-    smape_denominator = absolute_actual + absolute_prediction
-    smape_mask = smape_denominator > epsilon_value
+            mape_mask = absolute_actual > epsilon_value
+            smape_denominator = absolute_actual + absolute_prediction
+            smape_mask = smape_denominator > epsilon_value
 
-    mape_values = np.zeros_like(absolute_error)
-    np.divide(
-        100.0 * absolute_error,
-        absolute_actual,
-        out=mape_values,
-        where=mape_mask,
-    )
-    smape_values = np.zeros_like(absolute_error)
-    np.divide(
-        200.0 * absolute_error,
-        smape_denominator,
-        out=smape_values,
-        where=smape_mask,
-    )
-
-    wape_denominator = float(np.sum(absolute_actual, dtype=np.float64))
-    wape_pct = (
-        None
-        if wape_denominator <= epsilon_value
-        else float(np.sum(absolute_error, dtype=np.float64) / wape_denominator * 100.0)
-    )
-    mape_pct = (
-        None
-        if not bool(mape_mask.any())
-        else float(np.mean(mape_values[mape_mask], dtype=np.float64))
-    )
-    smape_pct = (
-        None
-        if not bool(smape_mask.any())
-        else float(np.mean(smape_values[smape_mask], dtype=np.float64))
-    )
-
-    mae = float(np.mean(absolute_error, dtype=np.float64))
-    rmse = float(np.sqrt(np.mean(np.square(error), dtype=np.float64)))
-
-    mase: float | None = None
-    mase_scale: float | None = None
-    if y_train is not None:
-        training = _finite_vector(y_train, "y_train")
-        if training.size <= seasonal_period:
-            raise ValueError(
-                "y_train must contain more rows than seasonal_period for MASE"
+            mape_values = np.zeros_like(absolute_error)
+            np.divide(
+                100.0 * absolute_error,
+                absolute_actual,
+                out=mape_values,
+                where=mape_mask,
             )
-        naive_errors = np.abs(training[seasonal_period:] - training[:-seasonal_period])
-        scale = float(np.mean(naive_errors, dtype=np.float64))
-        mase_scale = scale
-        if scale > epsilon_value:
-            mase = mae / scale
+            smape_values = np.zeros_like(absolute_error)
+            np.divide(
+                200.0 * absolute_error,
+                smape_denominator,
+                out=smape_values,
+                where=smape_mask,
+            )
+
+            wape_denominator = float(np.sum(absolute_actual, dtype=np.float64))
+            wape_pct = (
+                None
+                if wape_denominator <= epsilon_value
+                else float(
+                    np.sum(absolute_error, dtype=np.float64)
+                    / wape_denominator
+                    * 100.0
+                )
+            )
+            mape_pct = (
+                None
+                if not bool(mape_mask.any())
+                else float(np.mean(mape_values[mape_mask], dtype=np.float64))
+            )
+            smape_pct = (
+                None
+                if not bool(smape_mask.any())
+                else float(np.mean(smape_values[smape_mask], dtype=np.float64))
+            )
+
+            mae = float(np.mean(absolute_error, dtype=np.float64))
+            rmse = float(np.sqrt(np.mean(np.square(error), dtype=np.float64)))
+
+            mase: float | None = None
+            mase_scale: float | None = None
+            if y_train is not None:
+                training = _finite_vector(y_train, "y_train")
+                if training.size <= seasonal_period:
+                    raise ValueError(
+                        "y_train must contain more rows than seasonal_period for MASE"
+                    )
+                naive_errors = np.abs(
+                    training[seasonal_period:] - training[:-seasonal_period]
+                )
+                scale = float(np.mean(naive_errors, dtype=np.float64))
+                mase_scale = scale
+                if scale > epsilon_value:
+                    mase = mae / scale
+    except FloatingPointError as exc:
+        raise ValueError(
+            "metric arithmetic exceeded the supported finite float64 range"
+        ) from exc
+
+    numeric_results = [
+        mae,
+        rmse,
+        wape_denominator,
+        *[value for value in (mape_pct, wape_pct, smape_pct, mase, mase_scale) if value is not None],
+    ]
+    if not np.isfinite(np.asarray(numeric_results, dtype=np.float64)).all():
+        raise ValueError("metric result must contain only finite numeric values")
 
     return {
         "mae": mae,
