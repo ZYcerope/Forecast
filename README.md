@@ -18,7 +18,7 @@ Forecast Update is a Python-first engineering toolkit for reproducible tabular f
 | Canonical Python import | \`forecast_update\` |
 | CLI | \`forecast-update\` |
 | Governance CLI | \`forecast-update-foundation\` |
-| Project version | **0.2.2.2** |
+| Project version | **0.3.0.0** |
 | Version date | **25 December 2026** |
 | Release state | Engineering candidate; not yet published to PyPI or GitHub Releases |
 | License | MIT |
@@ -46,7 +46,7 @@ Feature builders provide calendar, lag, and rolling-window predictors. Each feat
 
 ### Chronological model evaluation
 
-The default evaluation protocol uses expanding training windows and non-overlapping test windows. An explicit embargo separates training and validation periods. Model candidates share the same feature matrix, fold plan, metric implementation, and development-only selection rule.
+The default evaluation protocol uses expanding training windows and non-overlapping test windows. An explicit embargo separates training and validation periods. Model candidates share the same feature matrix, fold plan, metric implementation, and development-only selection rule. Rolling-origin out-of-fold predictions from development folds calibrate symmetric prediction intervals, which are scored once against the sealed holdout.
 
 ### Model comparison and baselines
 
@@ -54,7 +54,7 @@ LightGBM and XGBoost are evaluated against last-value and seasonal-naive baselin
 
 ### Quality diagnostics
 
-Reports include absolute and percentage error metrics, residual summaries, distribution-shift indicators, and estimator-native feature-importance summaries. Importance values come from fitted model metadata, not a generic explanation layer that silently adds another large dependency stack.
+Reports include absolute and percentage error metrics, fold and holdout residual diagnostics, population-stability drift scores, calibrated prediction-interval coverage and width, and estimator-native feature-importance summaries. Feature importance is model metadata, not a causal explanation. Drift scores indicate distribution change, not model failure by themselves.
 
 ### Reproducible evidence
 
@@ -107,6 +107,9 @@ All metrics use aligned, finite actual and predicted vectors.
 | WAPE | Aggregate absolute error divided by the sum of absolute actual values |
 | sMAPE | Symmetric percentage error; rows with a near-zero combined denominator are excluded |
 | MASE | MAE divided by a seasonal-naive scale calculated from training history only |
+| Prediction interval coverage | Empirical fraction of holdout observations inside calibrated bounds |
+| Mean interval width | Average distance between calibrated upper and lower bounds |
+| Winkler interval score | Proper interval score that penalizes wide ranges and missed observations |
 
 Percentage metrics are expressed in percentage points. A zero or invalid denominator is represented as \`null\`, not fabricated as zero. Arithmetic overflow and non-finite intermediate results are rejected.
 
@@ -161,8 +164,13 @@ Run a reproducible model comparison:
 \`\`\`bash
 forecast-update benchmark --seed 20261225 --n-estimators 700 --n-jobs 4
 forecast-update benchmark --output artifacts/benchmark.json
+
+# Run against a real CSV with explicit date/target and numeric predictor columns
+forecast-update benchmark --input-csv data/your-series.csv --date-column timestamp --target-column demand --feature-columns price,promotion,temperature --interval-alpha 0.1 --selection-metric mae --output artifacts/benchmark.json
 forecast-update version
 \`\`\`
+
+The CLI uses the bounded CSV loader. Input data must have unique chronological timestamps and a finite numeric target. The default interval is an empirical 90% target, not a coverage guarantee. Schema 3 JSON reports include aligned holdout actuals, point forecasts, interval bounds, residual diagnostics, PSI drift scores, feature importance where supported, and a configuration digest.
 
 The built-in inference endpoint is a transparent mean-baseline demonstration. It does not load a trained production model.
 
