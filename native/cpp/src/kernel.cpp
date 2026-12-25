@@ -1,53 +1,51 @@
-#include "timber/kernel.hpp"
+#include "forecast_update/kernel.hpp"
 
 #include <cmath>
 #include <stdexcept>
 
-namespace timber {
+namespace forecast_update {
 
 std::vector<Fold> folds(
-    std::size_t rows,
-    std::size_t count,
-    std::size_t width,
-    std::size_t gap,
-    std::size_t min_train
+    std::size_t rows, std::size_t count, std::size_t width,
+    std::size_t gap, std::size_t min_train
 ) {
     if (count < 2 || width == 0 || min_train == 0 || count > rows / width) {
         throw std::invalid_argument("invalid fold configuration");
     }
-    const auto first = rows - count * width;
-    if (first < gap || first - gap < min_train) {
+    const auto validation_rows = count * width;
+    const auto first_start = rows - validation_rows;
+    if (first_start < gap || first_start - gap < min_train) {
         throw std::invalid_argument("insufficient training observations");
     }
 
     std::vector<Fold> result;
     result.reserve(count);
     for (std::size_t index = 0; index < count; ++index) {
-        const auto start = first + index * width;
-        result.push_back({index + 1, start - gap, start, start + width});
+        const auto start = first_start + index * width;
+        const auto end = start + width;
+        if (end < start || start < gap) {
+            throw std::overflow_error("fold boundary overflowed");
+        }
+        result.push_back({index + 1, start - gap, start, end});
     }
     return result;
 }
 
 Metrics metrics(
-    const std::vector<double>& actual,
-    const std::vector<double>& predicted,
+    std::span<const double> actual,
+    std::span<const double> predicted,
     double epsilon
 ) {
-    if (
-        actual.empty()
-        || actual.size() != predicted.size()
-        || !std::isfinite(epsilon)
-        || epsilon < 0.0
-    ) {
+    if (actual.empty() || actual.size() != predicted.size()
+        || !std::isfinite(epsilon) || epsilon < 0.0) {
         throw std::invalid_argument("invalid metric input");
     }
 
-    double absolute_error_sum = 0.0;
-    double squared_error_sum = 0.0;
-    double percentage_error_sum = 0.0;
-    double absolute_actual_sum = 0.0;
-    double symmetric_percentage_sum = 0.0;
+    double absolute_sum = 0.0;
+    double squared_sum = 0.0;
+    double percentage_sum = 0.0;
+    double target_sum = 0.0;
+    double symmetric_sum = 0.0;
     std::size_t mape_rows = 0;
     std::size_t smape_rows = 0;
 
@@ -57,47 +55,60 @@ Metrics metrics(
         if (!std::isfinite(truth) || !std::isfinite(prediction)) {
             throw std::invalid_argument("non-finite metric input");
         }
-
         const double error = prediction - truth;
-        const double absolute_error = std::abs(error);
-        const double absolute_truth = std::abs(truth);
-        const double absolute_prediction = std::abs(prediction);
-        absolute_error_sum += absolute_error;
-        squared_error_sum += error * error;
-        absolute_actual_sum += absolute_truth;
-
-        if (absolute_truth > epsilon) {
-            percentage_error_sum += absolute_error / absolute_truth;
-            ++mape_rows;
+        if (!std::isfinite(error)) {
+            throw std::overflow_error("metric difference overflowed");
         }
 
-        const double symmetric_denominator = absolute_truth + absolute_prediction;
-        if (symmetric_denominator > epsilon) {
-            symmetric_percentage_sum += 2.0 * absolute_error / symmetric_denominator;
+        const double absolute_error = std::abs(error);
+        const double absolute_truth = std::abs(truth);
+        const double denominator = absolute_truth + std::abs(prediction);
+        if (!std::isfinite(denominator)) {
+            throw std::overflow_error("percentage denominator overflowed");
+        }
+
+        absolute_sum += absolute_error;
+        squared_sum += error * error;
+        target_sum += absolute_truth;
+        if (!std::isfinite(absolute_sum) || !std::isfinite(squared_sum)
+            || !std::isfinite(target_sum)) {
+            throw std::overflow_error("metric accumulation overflowed");
+        }
+
+        if (absolute_truth > epsilon) {
+            percentage_sum += absolute_error / absolute_truth;
+            ++mape_rows;
+        }
+        if (denominator > epsilon) {
+            symmetric_sum += 2.0 * absolute_error / denominator;
             ++smape_rows;
+        }
+        if (!std::isfinite(percentage_sum) || !std::isfinite(symmetric_sum)) {
+            throw std::overflow_error("percentage accumulation overflowed");
         }
     }
 
     const double count = static_cast<double>(actual.size());
-    const std::optional<double> mape = mape_rows > 0
-        ? std::optional<double>(100.0 * percentage_error_sum / static_cast<double>(mape_rows))
+    const double mae_value = absolute_sum / count;
+    const double rmse_value = std::sqrt(squared_sum / count);
+    const std::optional<double> mape_value = mape_rows > 0
+        ? std::optional<double>(100.0 * percentage_sum / static_cast<double>(mape_rows))
         : std::nullopt;
-    const std::optional<double> wape = absolute_actual_sum > epsilon
-        ? std::optional<double>(100.0 * absolute_error_sum / absolute_actual_sum)
+    const std::optional<double> wape_value = target_sum > epsilon
+        ? std::optional<double>(100.0 * absolute_sum / target_sum)
         : std::nullopt;
-    const std::optional<double> smape = smape_rows > 0
-        ? std::optional<double>(200.0 * symmetric_percentage_sum / static_cast<double>(smape_rows))
+    const std::optional<double> smape_value = smape_rows > 0
+        ? std::optional<double>(100.0 * symmetric_sum / static_cast<double>(smape_rows))
         : std::nullopt;
 
-    return {
-        absolute_error_sum / count,
-        std::sqrt(squared_error_sum / count),
-        mape,
-        mape_rows,
-        wape,
-        smape,
-        smape_rows
-    };
+    if (!std::isfinite(mae_value) || !std::isfinite(rmse_value)
+        || (mape_value && !std::isfinite(*mape_value))
+        || (wape_value && !std::isfinite(*wape_value))
+        || (smape_value && !std::isfinite(*smape_value))) {
+        throw std::overflow_error("metric result overflowed");
+    }
+    return {mae_value, rmse_value, mape_value, mape_rows,
+            wape_value, smape_value, smape_rows};
 }
 
-}
+}  // namespace forecast_update

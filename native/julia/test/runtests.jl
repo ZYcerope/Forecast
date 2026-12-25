@@ -1,5 +1,5 @@
 using Test
-using TimberAudit
+using ForecastUpdateAudit
 
 @testset "Metric parity" begin
     actual = [10.0, 20.0, 0.0]

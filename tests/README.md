@@ -1,3 +1,5 @@
-# Test suite
+# Forecast Update test suite
 
-The test suite verifies public interfaces, edge conditions, model workflows, governance controls, optional integrations, artifact integrity, and repository structure. Python tests are split by domain; language-specific conformance suites live with their implementation under native/.
+The test suite verifies the Python API, public import namespaces, CLI, data boundaries, model workflows, metric edge cases, temporal fold properties, experiment profile digests, governance controls, optional integrations, artifact integrity and repository structure.
+
+Python tests are grouped by domain. Property-based tests exercise many fold geometries rather than relying only on one fixed fixture. Language-specific conformance suites live beside their implementation under native/.

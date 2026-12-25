@@ -1,81 +1,96 @@
-# Dependency policy and compatibility matrix
+# Dependency and toolchain policy
 
-**Last reviewed:** 24 December 2026  
-**Project release metadata:** 0.2.2.1  
-**Policy:** prefer supported stable releases, verify wheels on every CI target, and record exact resolved versions in benchmark artifacts.
+**Reviewed:** 25 December 2026  
+**Project version:** 0.2.2.2  
+**Policy:** stable upstream releases only; minimal core install; optional integrations isolated; every declared dependency is included in the audit manifest.
 
-## Runtime and native toolchain
+## Core Python runtime
 
-| Component | Verified position on 24 Dec 2026 | Project policy |
+| Component | Compatibility range | Selected stable baseline |
+|---|---:|---:|
+| Python | 3.14+ | 3.15.3, with 3.14.11 compatibility CI |
+| NumPy | 2.5.x | 2.5.5 |
+| pandas | 3.1.x | 3.1.2 |
+| scikit-learn | 1.10.x | 1.10.0 |
+| LightGBM | 4.x | 4.7.0 |
+| XGBoost | 3.x | 3.5.0 |
+| FastAPI | 0.168.x | 0.168.4 |
+| Pydantic | 2.14.x | 2.14.4 |
+| Uvicorn | 0.58.x | 0.58.0 |
+
+The default install intentionally does not include image-processing or plotting frameworks. This keeps the service and evaluation runtime lighter.
+
+## Optional groups
+
+| Group | Libraries | Use |
 |---|---|---|
-| Python | 3.15.3 is the latest stable patch; 3.14.11 is also current | Test both supported minor lines |
-| NumPy | 2.5.5 | Keep below the next major release |
-| pandas | 3.1.2 | Pin a compatible minor range; check dtype and datetime behaviour |
-| scikit-learn | 1.10.0 | Required for the Python regression stack |
-| LightGBM | 4.7.0 release line | CPU histogram/tree implementation; Python wheels depend on platform |
-| XGBoost | 3.5.0 | CPU histogram baseline; GPU use is a separate optional deployment decision |
-| Rust | 1.100 stable channel at the time of the Rust Forge check; 1.101 was listed as beta for the 24 Dec transition | CI follows the stable channel; do not label beta as stable |
-| C++ | C++20 | Compiler and standard-library versions are reported by CI |
-| CMake | Supported project toolchain | Pin through the CI image/toolchain when build reproducibility requires it |
-| Julia | 1.13.5 stable | Independent metric and fold conformance suite |
+| dev | pytest 9.2, pytest-cov 7, Ruff 0.17.8, mypy 2.5, HTTPX 0.29, Hypothesis 6.179 | Tests, coverage, lint, typing, property-based checks |
+| security | Bandit, pip-audit | Static source and dependency audit |
+| release | build 1.6, twine 7.0.0 | Wheel/sdist build and metadata validation |
+| lakehouse | DuckDB 2.0.1, PyArrow 27.0.0, Polars 2.2.0 | Columnar and Parquet workflows |
+| research | Optuna 5.1 | Hyperparameter search |
+| visuals | Plotly 7.3.0 | Interactive HTML diagnostics |
+| full | All optional groups | Complete research and analytics environment |
 
-Python 3.15.3 was published on 8 December 2026, and the official XGBoost 3.5.0 release documents Python 3.15 package metadata. Julia 1.13.5 is the current stable patch listed by the Julia project. The Rust Forge listed 1.100 as stable and 1.101 as beta during the 24 December release transition. See the official release references below.
+**Removed from the graph:** Matplotlib, SHAP, and the Pillow dependency path. The project now renders interactive diagnostics with Plotly and derives tree feature importance from model-native metadata. This reduces installation size and closes the Pillow advisory path discovered in the previous full dependency audit.
 
-## Optional analytics packages
+## Native toolchains
 
-| Package | Project range | Use | Installation profile |
-|---|---:|---|---|
-| Polars | 2.1.x | CSV ingestion and columnar transforms | lakehouse / full |
-| PyArrow | 27.x | Arrow interchange and Parquet archive writing | lakehouse / full |
-| DuckDB | 2.0.x | Analytical SQL over Parquet | lakehouse / full |
-| Optuna | 5.1.x | Bayesian search and pruning | research / full |
-| SHAP | 0.54.x | Tree attribution summaries | research / full |
-| Plotly | 7.2.x | Interactive HTML charts | visuals / full |
-| Matplotlib | 3.11.x | Static, publication-oriented plots | core |
+| Component | Baseline | Rationale |
+|---|---|---|
+| Rust | 1.101.0 stable | Current stable compiler, rustfmt and Clippy |
+| C++ | C++23 | Broad compiler and standard-library support |
+| Julia | 1.13.5 stable | Independent metric and temporal conformance |
+| CMake | 3.24+ | Native build, install and consumer test |
 
-The ranges in pyproject.toml describe supported compatibility bands; they are **not** a lockfile. A deterministic release or regulated benchmark should capture the resolved dependency set, wheel hashes, operating system, architecture, Python build, and compiler versions in an environment lock or build attestation.
+C++26 remains out of the production baseline while cross-compiler support is incomplete.
 
-## Python support policy
+## Security advisory exception
 
-The package minimum remains Python 3.14. CI checks 3.14 and 3.15. This gives the project a stable baseline while testing the latest stable interpreter. A package being published for Python 3.15 does not guarantee that every transitive dependency has a wheel for every operating system or CPU architecture. CI is the compatibility check; the version table is not a promise of universal wheel availability.
+As of 25 December 2026, the latest published PyPI LightGBM release found in this review is 4.7.0. GitHub Advisory CVE-2026-92786 lists no patched version. Its affected path involves crafted model loading combined with native feature-contribution prediction.
 
-## Native support policy
+Forecast Update does not load untrusted serialized models. Its LightGBM feature summary uses fitted Booster gain-importance metadata rather than the affected native contribution-prediction route. The security workflow suppresses only CVE-2026-92786 by exact advisory ID; all other dependencies remain audited. This is a temporary risk exception, not a clean bill of health. Remove it when a patched upstream release is published and has passed this repository's tests.
 
-Rust, C++, and Julia implement small reference kernels rather than alternative model-training stacks. Their results must follow the Python contract for:
-- zero-based, end-exclusive fold metadata;
-- non-overlapping chronological test windows;
-- embargo exclusion;
-- MAE and RMSE;
-- MAPE row inclusion under epsilon;
-- WAPE denominator policy;
-- sMAPE zero-denominator policy.
+The previous Pillow advisory CVE-2026-137940 affected Pillow through 13.0.0 and had no patched version listed. The project removes Matplotlib and SHAP, and the current dependency set no longer resolves Pillow. The relevant application feature path is not used.
 
-A native kernel is not promoted because it is faster in a single local run. It must pass parity tests, boundary tests, sanitizer or memory checks where relevant, and a repeatable benchmark on disclosed hardware.
+## Reproducibility and lock policy
+
+Version ranges describe compatibility bands, not a lockfile. For releases and controlled benchmarks, preserve:
+- exact resolved distribution versions and wheel hashes;
+- OS, architecture, Python build and compiler versions;
+- Cargo.lock and Rust toolchain identity;
+- Julia manifest and package versions;
+- source commit, dataset fingerprint, feature-availability assumptions, model parameters and fold geometry.
 
 ## Upgrade procedure
 
-1. Check the upstream stable release notes and Python/platform classifiers.
-2. Update the compatibility range only when the dependency has a supported build for the project’s target interpreters.
-3. Re-resolve the core and full optional environments independently.
-4. Run Ruff, Python tests, Rust tests, C++ CTest, Julia tests, and optional integration tests.
-5. Capture the dependency inventory and wheel hashes for benchmark runs.
-6. Update this policy with the verification date and any platform exclusions.
+1. Verify the upstream stable release and its security advisories.
+2. Do not treat dev, alpha, beta, rc, or nightly builds as stable dependencies.
+3. Change one dependency group at a time and refresh the audit manifest.
+4. Resolve core and optional stacks independently.
+5. Run Python, native, security and optional integration workflows.
+6. Save exact versions and hashes with any benchmark evidence.
 
-## Official release references
+## Upstream release references
 
-- [Python 3.15.3 release](https://www.python.org/downloads/release/python-3153/) — 8 December 2026.
-- [Python 3.15.3 and 3.14.11 announcement](https://blog.python.org/2026/12/python-3153-31411/) — 8 December 2026.
-- [NumPy 2.5.5 release](https://github.com/numpy/numpy/releases/tag/v2.5.5) — November 2026.
-- [pandas 3.1.2 release](https://github.com/pandas-dev/pandas/releases/tag/v3.1.2) — November 2026.
-- [scikit-learn 1.10.0 release](https://github.com/scikit-learn/scikit-learn/releases/tag/1.10.0) — December 2026.
-- [LightGBM releases](https://github.com/lightgbm-org/LightGBM/releases) — 4.7 release line.
-- [XGBoost 3.5.0 changes](https://xgboost.readthedocs.io/en/stable/changes/v3.5.0.html) — December 2026.
-- [XGBoost 3.5.0 Python package metadata](https://pypi.org/project/xgboost/3.5.0/) — Python 3.15 classifier included.
-- [Polars releases](https://github.com/pola-rs/polars/releases) — 2.0 major release in October 2026.
-- [DuckDB releases](https://github.com/duckdb/duckdb/releases) — 2.0 LTS release line.
-- [Apache Arrow 27.0 release](https://arrow.apache.org/release/27.0.0.html) — December 2026.
-- [Julia 1.13.5 announcement](https://discourse.julialang.org/t/julia-v1-13-5-has-been-released/143745) — 10 December 2026.
-- [Rust Forge release channels](https://forge.rust-lang.org/) — stable/beta status at the time of review.
-- [SHAP releases](https://github.com/shap/shap/releases) — 0.54 release line.
-- [Optuna releases](https://github.com/optuna/optuna/releases) — 5.1 release line.
-- [Ruff releases](https://github.com/astral-sh/ruff/releases) — 0.17 release line.
+- [Python 3.15.3](https://www.python.org/downloads/release/python-3153/) and [3.14.11](https://www.python.org/downloads/release/python-31411/).
+- [Rust 1.101.0](https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/).
+- [Julia 1.13.5](https://discourse.julialang.org/t/julia-v1-13-5-has-been-released/143745).
+- [NumPy 2.5.5](https://pypi.org/project/numpy/2.5.5/).
+- [pandas 3.1.2](https://pypi.org/project/pandas/3.1.2/).
+- [scikit-learn 1.10.0](https://pypi.org/project/scikit-learn/1.10.0/).
+- [LightGBM release history](https://pypi.org/project/lightgbm/).
+- [XGBoost 3.5.0](https://pypi.org/project/xgboost/3.5.0/).
+- [FastAPI 0.168.4](https://pypi.org/project/fastapi/0.168.4/).
+- [Pydantic 2.14.4](https://pypi.org/project/pydantic/2.14.4/).
+- [Uvicorn 0.58.0](https://pypi.org/project/uvicorn/0.58.0/).
+- [Ruff 0.17.8](https://pypi.org/project/ruff/0.17.8/).
+- [DuckDB 2.0.1](https://pypi.org/project/duckdb/2.0.1/).
+- [PyArrow 27.0.0](https://pypi.org/project/pyarrow/27.0.0/).
+- [Polars 2.2.0](https://pypi.org/project/polars/2.2.0/).
+- [Optuna 5.1.0](https://pypi.org/project/optuna/5.1.0/).
+- [Plotly 7.3.0](https://pypi.org/project/plotly/7.3.0/).
+- [Pillow CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+- [GCC C++ standards support](https://gcc.gnu.org/projects/cxx-status.html) and [Clang standards support](https://clang.llvm.org/cxx_status).
+
+Upstream release listings establish what was published at review time. CI is still responsible for proving that the selected versions work together in this repository.

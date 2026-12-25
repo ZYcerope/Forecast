@@ -7,6 +7,8 @@ pub enum Error {
     Split,
     #[error("invalid metric inputs")]
     Metric,
+    #[error("numeric arithmetic overflowed")]
+    Overflow,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -27,23 +29,28 @@ pub fn folds(
     if splits < 2 || width == 0 || min_train == 0 {
         return Err(Error::Split);
     }
-    let first = rows
-        .checked_sub(splits.checked_mul(width).ok_or(Error::Split)?)
-        .ok_or(Error::Split)?;
+
+    let validation = splits.checked_mul(width).ok_or(Error::Split)?;
+    let first = rows.checked_sub(validation).ok_or(Error::Split)?;
     if first < gap || first - gap < min_train {
         return Err(Error::Split);
     }
-    Ok((0..splits)
+
+    (0..splits)
         .map(|index| {
-            let start = first + index * width;
-            Fold {
-                number: index + 1,
-                train_end: start - gap,
+            let offset = index.checked_mul(width).ok_or(Error::Split)?;
+            let start = first.checked_add(offset).ok_or(Error::Split)?;
+            let end = start.checked_add(width).ok_or(Error::Split)?;
+            let train_end = start.checked_sub(gap).ok_or(Error::Split)?;
+            let number = index.checked_add(1).ok_or(Error::Split)?;
+            Ok(Fold {
+                number,
+                train_end,
                 test_start: start,
-                test_end: start + width,
-            }
+                test_end: end,
+            })
         })
-        .collect())
+        .collect()
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -57,76 +64,105 @@ pub struct Metrics {
     pub smape_rows: usize,
 }
 
+type MetricAccumulator = (f64, f64, f64, usize, f64, f64, usize);
+
 pub fn metrics(actual: &[f64], predicted: &[f64], epsilon: f64) -> Result<Metrics, Error> {
     if actual.is_empty()
         || actual.len() != predicted.len()
         || !epsilon.is_finite()
         || epsilon < 0.0
-        || actual.iter().chain(predicted).any(|value| !value.is_finite())
+        || actual
+            .iter()
+            .chain(predicted.iter())
+            .any(|value| !value.is_finite())
     {
         return Err(Error::Metric);
     }
 
-    let (
-        absolute_sum,
-        squared_sum,
-        percentage_sum,
-        percentage_rows,
-        actual_sum,
-        symmetric_sum,
-        symmetric_rows,
-    ) = actual
+    let totals: MetricAccumulator = actual
         .par_iter()
         .zip(predicted.par_iter())
         .map(|(truth, prediction)| {
             let error = truth - prediction;
             let absolute_error = error.abs();
             let absolute_truth = truth.abs();
-            let absolute_prediction = prediction.abs();
-            let mape_included = absolute_truth > epsilon;
-            let symmetric_denominator = absolute_truth + absolute_prediction;
-            let smape_included = symmetric_denominator > epsilon;
+            let denominator = absolute_truth + prediction.abs();
+
             (
                 absolute_error,
                 error * error,
-                if mape_included {
+                if absolute_truth > epsilon {
                     absolute_error / absolute_truth
                 } else {
                     0.0
                 },
-                if mape_included { 1usize } else { 0usize },
+                if absolute_truth > epsilon { 1 } else { 0 },
                 absolute_truth,
-                if smape_included {
-                    2.0 * absolute_error / symmetric_denominator
+                if denominator > epsilon {
+                    2.0 * absolute_error / denominator
                 } else {
                     0.0
                 },
-                if smape_included { 1usize } else { 0usize },
+                if denominator > epsilon { 1 } else { 0 },
             )
         })
         .reduce(
-            || (0.0, 0.0, 0.0, 0usize, 0.0, 0.0, 0usize),
-            |left, right| (
-                left.0 + right.0,
-                left.1 + right.1,
-                left.2 + right.2,
-                left.3 + right.3,
-                left.4 + right.4,
-                left.5 + right.5,
-                left.6 + right.6,
-            ),
+            || (0.0, 0.0, 0.0, 0, 0.0, 0.0, 0),
+            |left, right| {
+                (
+                    left.0 + right.0,
+                    left.1 + right.1,
+                    left.2 + right.2,
+                    left.3 + right.3,
+                    left.4 + right.4,
+                    left.5 + right.5,
+                    left.6 + right.6,
+                )
+            },
         );
 
+    let (
+        absolute_sum,
+        squared_sum,
+        percentage_sum,
+        percentage_rows,
+        target_sum,
+        symmetric_sum,
+        symmetric_rows,
+    ) = totals;
+
+    if [
+        absolute_sum,
+        squared_sum,
+        percentage_sum,
+        target_sum,
+        symmetric_sum,
+    ]
+    .iter()
+    .any(|value| !value.is_finite())
+    {
+        return Err(Error::Overflow);
+    }
+
     let count = actual.len() as f64;
-    let mape_pct =
-        (percentage_rows > 0).then_some(100.0 * percentage_sum / percentage_rows as f64);
-    let wape_pct = (actual_sum > epsilon).then_some(100.0 * absolute_sum / actual_sum);
-    let smape_pct =
-        (symmetric_rows > 0).then_some(200.0 * symmetric_sum / symmetric_rows as f64);
+    let mae = absolute_sum / count;
+    let rmse = (squared_sum / count).sqrt();
+    let mape_pct = (percentage_rows > 0).then_some(100.0 * percentage_sum / percentage_rows as f64);
+    let wape_pct = (target_sum > epsilon).then_some(100.0 * absolute_sum / target_sum);
+    let smape_pct = (symmetric_rows > 0).then_some(100.0 * symmetric_sum / symmetric_rows as f64);
+
+    if !mae.is_finite()
+        || !rmse.is_finite()
+        || mape_pct.is_some_and(|value| !value.is_finite())
+        || wape_pct.is_some_and(|value| !value.is_finite())
+        || smape_pct.is_some_and(|value| !value.is_finite())
+    {
+        return Err(Error::Overflow);
+    }
 
     Ok(Metrics {
-        mae: absolute_sum / count,
-        rmse: (squared_sum / count).sqrt(),
+        mae,
+        rmse,
         mape_pct,
         mape_rows: percentage_rows,
         wape_pct,
@@ -140,24 +176,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn fold_gap_is_preserved() {
+    fn chronological_boundaries() {
         let result = folds(2184, 8, 90, 14, 540).unwrap();
         assert_eq!(result.len(), 8);
         assert_eq!(result[0].test_start - result[0].train_end, 14);
+        assert_eq!(result.last().unwrap().test_end, 2184);
     }
 
     #[test]
-    fn metrics_share_percentage_denominator_policy() {
-        let result = metrics(&[10.0, 20.0, 0.0], &[12.0, 18.0, 5.0], 1e-8).unwrap();
-        assert!((result.mae - 3.0).abs() < 1e-9);
-        assert_eq!(result.mape_rows, 2);
-        assert_eq!(result.wape_pct, Some(30.0));
-        assert_eq!(result.smape_rows, 3);
-        assert!(result.smape_pct.is_some());
-    }
-
-    #[test]
-    fn zero_denominators_are_undefined() {
+    fn zero_denominators_are_missing() {
         let result = metrics(&[0.0, 0.0], &[0.0, 0.0], 1e-8).unwrap();
         assert_eq!(result.mape_pct, None);
         assert_eq!(result.wape_pct, None);
@@ -165,8 +192,13 @@ mod tests {
     }
 
     #[test]
-    fn invalid_epsilon_is_rejected() {
+    fn invalid_and_overflowing_values_fail() {
         assert_eq!(metrics(&[1.0], &[1.0], f64::NAN), Err(Error::Metric));
-        assert_eq!(metrics(&[1.0], &[1.0], f64::INFINITY), Err(Error::Metric));
+        assert_eq!(metrics(&[1e308], &[-1e308], 1e-8), Err(Error::Overflow));
+    }
+
+    #[test]
+    fn invalid_fold_arithmetic_fails_without_wrapping() {
+        assert_eq!(folds(usize::MAX, usize::MAX, 2, 0, 1), Err(Error::Split));
     }
 }

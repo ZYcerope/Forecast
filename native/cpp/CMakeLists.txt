@@ -1,11 +1,124 @@
 cmake_minimum_required(VERSION 3.24)
-project(timber_kernel LANGUAGES CXX)
-set(CMAKE_CXX_STANDARD 20)
+project(ForecastUpdateKernel VERSION 0.2.2.2 LANGUAGES CXX)
+
+option(FUP_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-add_library(timber_kernel src/kernel.cpp)
-target_include_directories(timber_kernel PUBLIC include)
-target_compile_options(timber_kernel PRIVATE -Wall -Wextra -Wpedantic)
-add_executable(timber_kernel_test tests/test.cpp)
-target_link_libraries(timber_kernel_test PRIVATE timber_kernel)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+add_library(forecast_update_kernel src/kernel.cpp)
+add_library(ForecastUpdate::kernel ALIAS forecast_update_kernel)
+
+# Export the language-standard requirement to downstream find_package consumers.
+target_compile_features(forecast_update_kernel PUBLIC cxx_std_23)
+
+target_include_directories(
+    forecast_update_kernel
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+
+set_target_properties(
+    forecast_update_kernel
+    PROPERTIES
+        VERSION ${PROJECT_VERSION}
+        SOVERSION 0
+        EXPORT_NAME kernel
+)
+
+add_executable(forecast_update_kernel_test tests/test.cpp)
+target_link_libraries(forecast_update_kernel_test PRIVATE forecast_update_kernel)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    foreach(target forecast_update_kernel forecast_update_kernel_test)
+        target_compile_options(
+            ${target}
+            PRIVATE
+                -Wall
+                -Wextra
+                -Wpedantic
+                -Wconversion
+                -Wsign-conversion
+                -Wshadow
+                -Wformat=2
+                -fstack-protector-strong
+        )
+    endforeach()
+
+    if(UNIX AND NOT APPLE)
+        target_link_options(
+            forecast_update_kernel_test
+            PRIVATE
+                -Wl,-z,relro,-z,now
+        )
+    endif()
+
+    if(FUP_ENABLE_SANITIZERS)
+        foreach(target forecast_update_kernel forecast_update_kernel_test)
+            target_compile_options(
+                ${target}
+                PRIVATE
+                    -fsanitize=address,undefined
+                    -fno-omit-frame-pointer
+            )
+        endforeach()
+        target_link_options(
+            forecast_update_kernel
+            INTERFACE
+                -fsanitize=address,undefined
+        )
+        target_link_options(
+            forecast_update_kernel_test
+            PRIVATE
+                -fsanitize=address,undefined
+        )
+    endif()
+elseif(FUP_ENABLE_SANITIZERS)
+    message(FATAL_ERROR "FUP_ENABLE_SANITIZERS requires GCC or Clang")
+endif()
+
 enable_testing()
-add_test(NAME timber_kernel_test COMMAND timber_kernel_test)
+add_test(
+    NAME forecast_update_kernel_test
+    COMMAND forecast_update_kernel_test
+)
+
+configure_package_config_file(
+    cmake/ForecastUpdateKernelConfig.cmake.in
+    ${CMAKE_CURRENT_BINARY_DIR}/ForecastUpdateKernelConfig.cmake
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ForecastUpdateKernel
+)
+write_basic_package_version_file(
+    ${CMAKE_CURRENT_BINARY_DIR}/ForecastUpdateKernelConfigVersion.cmake
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMajorVersion
+)
+
+install(
+    TARGETS forecast_update_kernel
+    EXPORT ForecastUpdateKernelTargets
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+install(
+    DIRECTORY include/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+install(
+    EXPORT ForecastUpdateKernelTargets
+    FILE ForecastUpdateKernelTargets.cmake
+    NAMESPACE ForecastUpdate::
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ForecastUpdateKernel
+)
+install(
+    FILES
+        ${CMAKE_CURRENT_BINARY_DIR}/ForecastUpdateKernelConfig.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/ForecastUpdateKernelConfigVersion.cmake
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ForecastUpdateKernel
+)

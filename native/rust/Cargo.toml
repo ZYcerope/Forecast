@@ -1,10 +1,18 @@
 [package]
-name = "timber-kernel"
-version = "0.2.0"
+name = "forecast-update-kernel"
+version = "0.2.2"
 edition = "2024"
-rust-version = "1.100"
+rust-version = "1.101"
 license = "MIT"
+description = "Native reference kernels for Forecast Update temporal validation and metrics."
+repository = "https://github.com/ZYcerope/Forecast"
+readme = "README.md"
+keywords = ["forecasting", "time-series", "metrics", "temporal-validation"]
+categories = ["science", "algorithms"]
+
 [dependencies]
 rayon = "1.11"
-serde = { version = "1.0", features = ["derive"] }
 thiserror = "2.0"
+
+[profile.release]
+trim-paths = "object"

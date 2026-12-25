@@ -1,3 +1,5 @@
-# Julia package source
+# Forecast Update Julia package source
 
-TimberAudit.jl contains small, deterministic numerical reference functions. Keep this layer dependency-light and independent from Python, LightGBM, XGBoost, or external data downloads. Its purpose is cross-language verification, not production model training.
+ForecastUpdateAudit.jl is the canonical Julia package module. TimberAudit.jl remains as a dependency-light internal compatibility module and provides the independent metric and temporal fold implementation.
+
+Keep this directory free from Python, LightGBM, XGBoost and external data dependencies. Julia provides an independent conformance check, not a second model-training stack.

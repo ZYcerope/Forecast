@@ -1,3 +1,3 @@
-# C++ conformance tests
+# C++ tests
 
-CTest targets validate reference behavior and edge cases. Tests should assert exact boundary contracts and must not depend on benchmark timing.
+CTest runs the native reference contract tests under AddressSanitizer and UndefinedBehaviorSanitizer. The consumer subdirectory separately verifies the installed CMake package and public API.

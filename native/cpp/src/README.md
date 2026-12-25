@@ -1,3 +1,3 @@
-# C++ implementation
+# C++ reference implementation
 
-The implementation directory contains C++20 reference routines built by CMake. Keep algorithms small, deterministic, and independently testable.
+This directory implements the public fold-boundary and metric declarations. Numeric operations validate finite values and reject overflow. Every public routine has a corresponding conformance test.

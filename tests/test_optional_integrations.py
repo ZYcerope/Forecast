@@ -10,16 +10,16 @@ def test_parquet_duckdb_polars_and_plotly_are_functional(tmp_path):
     pytest.importorskip("plotly")
     import polars as pl
 
-    from timber.foundation import FoundationEngine
-    from timber.visualization import save_programme_html
-    from timber.warehouse import export_audit_parquet, query_audit_parquet
+    from forecast_update.foundation import FoundationEngine
+    from forecast_update.visualization import save_programme_html
+    from forecast_update.warehouse import export_audit_parquet, query_audit_parquet
+    from forecast_update.polars_bridge import read_polars_csv
 
     csv = tmp_path / "sample.csv"
     csv.write_text("date,target\n2026-01-01,1.0\n2026-01-02,2.0\n", encoding="utf-8")
-    from timber.polars_bridge import read_polars_csv
-
     frame = read_polars_csv(csv, date_column="date", target_column="target")
     assert isinstance(frame, pl.DataFrame) and frame.height == 2
+
     engine = FoundationEngine(":memory:")
     try:
         engine.register_program(
@@ -39,7 +39,7 @@ def test_parquet_duckdb_polars_and_plotly_are_functional(tmp_path):
 def test_paged_audit_export_preserves_heterogeneous_payloads(tmp_path):
     pytest.importorskip("pyarrow")
     pytest.importorskip("duckdb")
-    from timber.warehouse import export_audit_parquet, query_audit_parquet
+    from forecast_update.warehouse import export_audit_parquet, query_audit_parquet
 
     events = []
     for sequence, payload in enumerate(
@@ -70,11 +70,7 @@ def test_paged_audit_export_preserves_heterogeneous_payloads(tmp_path):
         def list_audit_events(self, *, limit: int, offset: int):
             return events[offset : offset + limit]
 
-    archive = export_audit_parquet(
-        PagedEngine(),
-        tmp_path / "paged-audit.parquet",
-        batch_size=2,
-    )
+    archive = export_audit_parquet(PagedEngine(), tmp_path / "paged-audit.parquet", batch_size=2)
     total = query_audit_parquet(
         archive,
         "SELECT COUNT(*) AS n FROM read_parquet(?)",
@@ -84,7 +80,7 @@ def test_paged_audit_export_preserves_heterogeneous_payloads(tmp_path):
 
 def test_benchmark_plotly_report_renders_model_fold_and_timing_evidence(tmp_path):
     pytest.importorskip("plotly")
-    from timber.visualization import save_benchmark_html
+    from forecast_update.visualization import save_benchmark_html
 
     report = {
         "benchmark_schema_version": 2,
@@ -114,27 +110,26 @@ def test_benchmark_plotly_report_renders_model_fold_and_timing_evidence(tmp_path
     output = save_benchmark_html(report, tmp_path / "benchmark.html")
     html = output.read_text(encoding="utf-8")
     assert output.exists() and output.stat().st_size > 1000
-    assert "Timber benchmark evidence" in html
+    assert "Forecast Update benchmark evidence" in html
     assert "Fold-level MAE" in html
 
 
-def test_optuna_and_shap_research_helpers():
+def test_optuna_and_native_tree_importance_helpers():
     pytest.importorskip("optuna")
-    pytest.importorskip("shap")
     import pandas as pd
     from sklearn.tree import DecisionTreeRegressor
 
-    from timber.data import make_series
-    from timber.explainability import tree_attribution_summary
-    from timber.tuning import tune_booster
+    from forecast_update.data import make_series
+    from forecast_update.explainability import tree_feature_importance_summary
+    from forecast_update.tuning import tune_booster
 
     frame = make_series(rows=720, seed=11)
     columns = ["trend", "weekly_sin", "annual_sin", "promotion", "temperature", "regime"]
     features = frame[columns]
     target = frame["target"].to_numpy()
     model = DecisionTreeRegressor(max_depth=3, random_state=1).fit(features, target)
-    result = tree_attribution_summary(model, features, max_rows=100)
-    assert set(result.columns) == {"feature", "mean_abs_shap"}
+    result = tree_feature_importance_summary(model, features, max_rows=100)
+    assert set(result.columns) == {"feature", "importance"}
     assert len(result) == features.shape[1]
     search = tune_booster(
         features,
@@ -148,3 +143,28 @@ def test_optuna_and_shap_research_helpers():
     assert search["validation"]["holdout_used"] is False
     assert search["trials_completed"] == 1
     assert len(search["best_fold_mae"]) == 2
+
+
+
+def test_foundation_dashboard_uses_plotly_html_renderer(tmp_path):
+    pytest.importorskip("plotly")
+    from forecast_update.foundation import FoundationEngine
+    from forecast_update.foundation.reporting import render_programme_dashboard
+
+    engine = FoundationEngine(":memory:")
+    try:
+        engine.register_program(
+            program_id="dashboard",
+            name="Dashboard",
+            period="2027",
+            budget_limit="2500",
+        )
+        output = render_programme_dashboard(
+            engine, "dashboard", tmp_path / "programme.html"
+        )
+        assert output.exists()
+        assert output.stat().st_size > 1000
+        html = output.read_text(encoding="utf-8")
+        assert "Forecast Update programme oversight" in html
+    finally:
+        engine.close()

@@ -1,3 +1,3 @@
 # C++ public headers
 
-This directory contains header files exposed by the C++ reference library. Public interfaces should remain small and stable, with implementation details kept in the source directory.
+Public headers are installed with the library and define the narrow reference API. The canonical include path is `forecast_update/kernel.hpp`. Declarations require a matching source implementation and parity test.

@@ -1,3 +1,5 @@
-# Original project diagrams and visual assets
+# Forecast Update diagrams and visual assets
 
-SVG files in this directory are authored for the timber repository and use the project palette. They are source assets, not screenshots. Each diagram has a title, description, and text labels. Third-party vendor marks are kept remote and governed by ASSET_POLICY.md.
+SVG assets are authored as source artwork for repository documentation. Prefer a small number of legible diagrams with clear labels over decorative stock imagery. Each image should have a text description and remain understandable without colour alone.
+
+Keep diagrams version-controlled beside the documentation that uses them. Do not commit generated build output or unlicensed third-party artwork.

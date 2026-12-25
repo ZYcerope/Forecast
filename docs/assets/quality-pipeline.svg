@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+  <title id="title">Forecast Quality Engine pipeline</title>
+  <desc id="desc">A left-to-right workflow from input data through validation, temporal evaluation, model comparison, diagnostics, and reproducible evidence.</desc>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17212b"/>
+      <stop offset="1" stop-color="#0b1118"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7dd3fc"/>
+      <stop offset="1" stop-color="#a5b4fc"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#7dd3fc"/>
+    </marker>
+    <style>
+      .heading{font:600 27px Inter,Arial,sans-serif;fill:#f8fafc}
+      .sub{font:400 14px Inter,Arial,sans-serif;fill:#9ca3af}
+      .step{font:600 15px Inter,Arial,sans-serif;fill:#f8fafc}
+      .detail{font:400 12px Inter,Arial,sans-serif;fill:#aebbc8}
+      .num{font:700 12px Inter,Arial,sans-serif;fill:#07111b}
+    </style>
+  </defs>
+  <rect width="1200" height="560" rx="24" fill="#080d13"/>
+  <rect x="24" y="24" width="1152" height="512" rx="20" fill="url(#panel)" stroke="#263442"/>
+  <text x="64" y="88" class="heading">Forecast Quality Engine</text>
+  <text x="64" y="118" class="sub">A verifiable path from raw observations to reviewed forecasting evidence</text>
+  <path d="M146 270 H1052" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="5 8" marker-end="url(#arrow)" opacity=".85"/>
+  <g transform="translate(64 190)">
+    <rect width="148" height="160" rx="14" fill="#101b26" stroke="#3b5267"/>
+    <circle cx="24" cy="24" r="13" fill="url(#accent)"/><text x="24" y="28" class="num" text-anchor="middle">01</text>
+    <text x="18" y="67" class="step">Input data</text>
+    <text x="18" y="94" class="detail">CSV / Parquet</text>
+    <text x="18" y="114" class="detail">Provenance</text>
+    <text x="18" y="134" class="detail">Dataset contract</text>
+  </g>
+  <g transform="translate(246 190)">
+    <rect width="148" height="160" rx="14" fill="#101b26" stroke="#3b5267"/>
+    <circle cx="24" cy="24" r="13" fill="url(#accent)"/><text x="24" y="28" class="num" text-anchor="middle">02</text>
+    <text x="18" y="67" class="step">Validation</text>
+    <text x="18" y="94" class="detail">Schema and values</text>
+    <text x="18" y="114" class="detail">Feature availability</text>
+    <text x="18" y="134" class="detail">Leakage checks</text>
+  </g>
+  <g transform="translate(428 190)">
+    <rect width="148" height="160" rx="14" fill="#101b26" stroke="#3b5267"/>
+    <circle cx="24" cy="24" r="13" fill="url(#accent)"/><text x="24" y="28" class="num" text-anchor="middle">03</text>
+    <text x="18" y="67" class="step">Time splits</text>
+    <text x="18" y="94" class="detail">Expanding folds</text>
+    <text x="18" y="114" class="detail">Embargo gap</text>
+    <text x="18" y="134" class="detail">Sealed holdout</text>
+  </g>
+  <g transform="translate(610 190)">
+    <rect width="148" height="160" rx="14" fill="#101b26" stroke="#3b5267"/>
+    <circle cx="24" cy="24" r="13" fill="url(#accent)"/><text x="24" y="28" class="num" text-anchor="middle">04</text>
+    <text x="18" y="67" class="step">Model fitting</text>
+    <text x="18" y="94" class="detail">LightGBM</text>
+    <text x="18" y="114" class="detail">XGBoost</text>
+    <text x="18" y="134" class="detail">Baselines</text>
+  </g>
+  <g transform="translate(792 190)">
+    <rect width="148" height="160" rx="14" fill="#101b26" stroke="#3b5267"/>
+    <circle cx="24" cy="24" r="13" fill="url(#accent)"/><text x="24" y="28" class="num" text-anchor="middle">05</text>
+    <text x="18" y="67" class="step">Diagnostics</text>
+    <text x="18" y="94" class="detail">Metrics and drift</text>
+    <text x="18" y="114" class="detail">Residual analysis</text>
+    <text x="18" y="134" class="detail">Explainability</text>
+  </g>
+  <g transform="translate(974 190)">
+    <rect width="148" height="160" rx="14" fill="#101b26" stroke="#3b5267"/>
+    <circle cx="24" cy="24" r="13" fill="url(#accent)"/><text x="24" y="28" class="num" text-anchor="middle">06</text>
+    <text x="18" y="67" class="step">Evidence</text>
+    <text x="18" y="94" class="detail">Reports and charts</text>
+    <text x="18" y="114" class="detail">Artifact manifest</text>
+    <text x="18" y="134" class="detail">Review record</text>
+  </g>
+  <rect x="64" y="402" width="1058" height="74" rx="12" fill="#0b121a" stroke="#304355"/>
+  <text x="88" y="434" class="step">Quality invariant</text>
+  <text x="88" y="457" class="detail">Same features, chronological folds, scoring rules, and no holdout leakage across model candidates.</text>
+  <text x="1120" y="506" class="detail" text-anchor="end">Conceptual architecture • not a benchmark result</text>
+</svg>
