@@ -3,7 +3,7 @@ message: "Please cite the repository and exact release version when reusing this
 title: "Forecast Update: Time-aware Tabular Forecasting and Model Quality Evaluation"
 authors:
   - family-names: ZYcerope
-version: 0.2.2.2
+version: 0.3.0.0
 repository-code: "https://github.com/ZYcerope/Forecast"
 license: MIT
 keywords:
@@ -18,4 +18,4 @@ abstract: >-
   A Python-first framework for time-aware tabular forecasting, chronological
   model evaluation, quality diagnostics, reproducible experiment records,
   and independent native reference checks. Earlier import namespaces remain
-  available as compatibility shims during the 0.2.x migration series.
+  available as compatibility shims during the 0.3.x migration series.

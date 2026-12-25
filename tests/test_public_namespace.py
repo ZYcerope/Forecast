@@ -11,7 +11,7 @@ import timber
 
 
 def test_canonical_namespace_and_compatibility_metadata():
-    assert forecast_update.__version__ == "0.2.2.2"
+    assert forecast_update.__version__ == "0.3.0.0"
     assert forecast_quality_engine.__version__ == forecast_update.__version__
     assert timber.__version__ == forecast_update.__version__
     assert forecast_update.__maintainer__ == "ZYcerope"
@@ -40,7 +40,7 @@ def test_root_readme_uses_only_the_new_product_identity():
     content = (root / "README.md").read_text(encoding="utf-8")
     assert "# Forecast Update" in content
     assert "## Project at a glance" in content
-    assert "0.2.2.2" in content
+    assert "0.3.0.0" in content
     assert "ZYcerope/Forecast" in content
     assert "timber" not in content.lower()
 

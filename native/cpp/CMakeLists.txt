@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(ForecastUpdateKernel VERSION 0.2.2.2 LANGUAGES CXX)
+project(ForecastUpdateKernel VERSION 0.3.0.0 LANGUAGES CXX)
 
 option(FUP_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 

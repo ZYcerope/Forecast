@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "forecast-update"
-version = "0.2.2.2"
+version = "0.3.0.0"
 description = "A fast, reproducible framework for time-aware forecasting and model-quality evaluation."
 readme = "README.md"
 requires-python = ">=3.14"

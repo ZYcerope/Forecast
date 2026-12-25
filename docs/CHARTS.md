@@ -8,9 +8,10 @@ The optional Plotly benchmark report includes:
 - fold-by-fold MAE for both booster candidates;
 - median fit duration by estimator;
 - median prediction duration by estimator;
-- hover labels with fold and timing values.
+- hover labels with fold and timing values;
+- a time-indexed holdout chart with actuals, point forecasts, and a shaded empirical prediction band.
 
-The interactive view is a review aid, not a replacement for the JSON report or raw fold evidence. Chart captions must disclose units, number of folds, data type (synthetic or empirical), and the benchmark source revision.
+The interactive view is a review aid, not a replacement for the JSON report or raw fold evidence. The interval band is empirical and must be reviewed alongside observed holdout coverage. Chart captions must disclose units, number of folds, data type (synthetic or empirical), and the benchmark source revision.
 
 ## Chart review checklist
 
