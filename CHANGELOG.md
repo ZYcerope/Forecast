@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0.0 — 2026-12-25
+
+**Status: engineering candidate.** This major feature increment remains separate from a published package or GitHub Release.
+
+| Area | Change | Verification evidence |
+|---|---|---|
+| Prediction uncertainty | Calibrate symmetric intervals from champion-only expanding-window out-of-fold absolute errors; report order-statistic rank, calibration size, empirical coverage, width, and Winkler score | Dedicated numeric tests and temporal training contracts |
+| Holdout integrity | Preserve the sealed holdout for one-time final evaluation; neither champion selection nor interval calibration reads holdout targets | Training contract assertions |
+| Diagnostics | Add fold and holdout residual bias/dispersion/quantiles, per-feature PSI drift comparison, and estimator-native top-feature importance | Training and real-booster smoke tests |
+| CSV workflow | Expose the bounded CSV loader and forecasting configuration through the CLI, including explicit date/target and feature selection | CLI ingestion contract tests |
+| Hyperparameter search | Allow matching MAE or RMSE objectives and retain both fold metrics for review | Optional Optuna integration test |
+| Visualization | Extend benchmark HTML with actuals, point forecasts, and the empirical holdout prediction band | Plotly integration test |
+| Reproducibility | Record canonical run configuration and SHA-256 configuration digest in schema version 3 benchmark reports | Benchmark report contract tests |
+| Release metadata | Align Python, CMake, Rust, Julia, citation metadata, and CI artifact verification on 0.3.0.0 | Version contract and distribution checks |
+
+**Statistical limitation:** the interval calibration is empirical. Temporal dependence, non-stationarity, structural changes, and covariate shift can invalidate exchangeability assumptions; no distribution-free coverage guarantee is claimed.
+
+**Release gate:** no package upload, version tag, or GitHub Release is created by this engineering branch.
+
+---
+
+
 ## 0.2.2.2 — 2026-12-25
 
 **Status: engineering candidate.** This version contract is prepared for the 25 December 2026 milestone. The GitHub Release and package publication remain separate, gated actions.
