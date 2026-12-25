@@ -57,7 +57,7 @@ jobs:
           python -m pip check
           python -m compileall -q src tests examples scripts
           ruff check .
-          pytest --cov=forecast_update --cov-report=term-missing --cov-fail-under=80
+          pytest --cov --cov-report=term-missing --cov-fail-under=80
           python -c "import duckdb, pyarrow, polars, optuna, plotly"
           pytest -q tests/test_optional_integrations.py
       - name: Install Rust 1.101.0

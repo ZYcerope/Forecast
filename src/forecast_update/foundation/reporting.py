@@ -16,8 +16,8 @@ def render_programme_dashboard(
     destination: str | Path,
 ) -> Path:
     """Render the programme report as an interactive HTML dashboard."""
-    report = engine.programme_report(program_id)
     target = Path(destination)
     if target.suffix.lower() not in {".html", ".htm"}:
         raise ValueError("programme dashboards must use an .html or .htm destination")
+    report = engine.programme_report(program_id)
     return save_programme_html(report, target)

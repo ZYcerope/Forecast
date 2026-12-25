@@ -37,7 +37,7 @@ jobs:
       - run: python scripts/check_folder_docs.py
       - run: ruff check .
       - name: Run Python tests with canonical package coverage
-        run: pytest --cov=forecast_update --cov-report=term-missing --cov-fail-under=80
+        run: pytest --cov --cov-report=term-missing --cov-fail-under=80
       - name: Build wheel and source distribution
         run: |
           python -m build

@@ -215,7 +215,7 @@ python -m compileall -q src tests examples scripts
 python scripts/check_folder_docs.py
 python scripts/check_version.py
 ruff check .
-pytest --cov=forecast_update --cov-report=term-missing --cov-fail-under=80
+pytest --cov --cov-report=term-missing --cov-fail-under=80
 \`\`\`
 
 Rust:
