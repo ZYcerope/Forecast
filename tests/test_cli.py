@@ -76,7 +76,7 @@ def test_cli_reads_bounded_csv_and_passes_feature_contract(monkeypatch, capsys, 
             "0.2",
         ],
     )
-    from forecast_update import cli
+    from timber import cli
 
     captured = {}
 
