@@ -147,11 +147,9 @@ pub fn metrics(actual: &[f64], predicted: &[f64], epsilon: f64) -> Result<Metric
     let count = actual.len() as f64;
     let mae = absolute_sum / count;
     let rmse = (squared_sum / count).sqrt();
-    let mape_pct =
-        (percentage_rows > 0).then_some(100.0 * percentage_sum / percentage_rows as f64);
+    let mape_pct = (percentage_rows > 0).then_some(100.0 * percentage_sum / percentage_rows as f64);
     let wape_pct = (target_sum > epsilon).then_some(100.0 * absolute_sum / target_sum);
-    let smape_pct =
-        (symmetric_rows > 0).then_some(100.0 * symmetric_sum / symmetric_rows as f64);
+    let smape_pct = (symmetric_rows > 0).then_some(100.0 * symmetric_sum / symmetric_rows as f64);
 
     if !mae.is_finite()
         || !rmse.is_finite()
@@ -196,10 +194,7 @@ mod tests {
     #[test]
     fn invalid_and_overflowing_values_fail() {
         assert_eq!(metrics(&[1.0], &[1.0], f64::NAN), Err(Error::Metric));
-        assert_eq!(
-            metrics(&[1e308], &[-1e308], 1e-8),
-            Err(Error::Overflow)
-        );
+        assert_eq!(metrics(&[1e308], &[-1e308], 1e-8), Err(Error::Overflow));
     }
 
     #[test]
