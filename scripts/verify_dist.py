@@ -16,6 +16,7 @@ REQUIRED_MODULES = {
     "forecast_update/cli.py",
     "forecast_update/metrics.py",
     "forecast_update/training.py",
+    "forecast_update/uncertainty.py",
     "forecast_update/validation.py",
     "forecast_update/data/loaders/csv.py",
     "forecast_update/experiments/registry.py",
