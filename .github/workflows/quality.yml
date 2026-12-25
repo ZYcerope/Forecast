@@ -42,7 +42,7 @@ jobs:
         run: |
           python -m build
           twine check dist/*
-          python scripts/verify_dist.py --version 0.2.2.2
+          python scripts/verify_dist.py --version 0.3.0.0
 
   rust:
     name: Rust reference kernels
