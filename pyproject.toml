@@ -67,11 +67,11 @@ timber = "timber.cli:main"
 timber-foundation = "timber.foundation.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/ZYcerope/timber"
-Documentation = "https://github.com/ZYcerope/timber/tree/main/docs"
-Repository = "https://github.com/ZYcerope/timber"
-Issues = "https://github.com/ZYcerope/timber/issues"
-Changelog = "https://github.com/ZYcerope/timber/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/ZYcerope/Forecast"
+Documentation = "https://github.com/ZYcerope/Forecast/tree/main/docs"
+Repository = "https://github.com/ZYcerope/Forecast"
+Issues = "https://github.com/ZYcerope/Forecast/issues"
+Changelog = "https://github.com/ZYcerope/Forecast/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/forecast_update", "src/forecast_quality_engine", "src/timber"]

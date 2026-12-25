@@ -41,7 +41,7 @@ def validate(expected_tag: str | None = None) -> str:
     )
     julia_version = _read_version(
         ROOT / "native/julia/Project.toml",
-        r"^version\s*=\s*([0-9.]+)\s*$",
+        r'^version\s*=\s*"([0-9.]+)"\s*$',
         "Julia package",
     )
     cmake_version = _read_version(

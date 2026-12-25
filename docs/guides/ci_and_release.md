@@ -18,7 +18,7 @@ Run the Python and native checks from the root README. The GitHub Actions workfl
 
 Create the PyPI project and configure a Trusted Publisher using GitHub Actions:
 - Owner: ZYcerope
-- Repository: timber until the GitHub repository is renamed; then Forecast
+- Repository: Forecast
 - Workflow: release.yml
 - Environment: pypi
 

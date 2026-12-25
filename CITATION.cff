@@ -4,7 +4,7 @@ title: "Forecast Update: Time-aware Tabular Forecasting and Model Quality Evalua
 authors:
   - family-names: ZYcerope
 version: 0.2.2.2
-repository-code: "https://github.com/ZYcerope/timber"
+repository-code: "https://github.com/ZYcerope/Forecast"
 license: MIT
 keywords:
   - forecasting

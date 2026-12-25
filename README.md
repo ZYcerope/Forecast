@@ -14,8 +14,8 @@ Forecast Update is a Python-first toolkit for reproducible time-aware tabular fo
 |---|---|
 | Project name | **Forecast Update** |
 | Repository owner | ZYcerope |
-| Intended GitHub repository slug | **Forecast** (owner action still required in repository settings) |
-| Current connected repository URL | github.com/ZYcerope/timber |
+| Intended GitHub repository slug | **Forecast** (renamed on 25 December 2026) |
+| Current connected repository URL | github.com/ZYcerope/Forecast |
 | Python distribution | forecast-update |
 | Canonical Python import | forecast_update |
 | Compatibility imports | forecast_quality_engine and timber |
@@ -106,7 +106,7 @@ The source tree separates data contracts, features, validation, training, diagno
 
 Python 3.14 or newer is required. The distribution is being prepared under the name forecast-update. Until its first PyPI release is published, install from a local checkout.
 
-    git clone https://github.com/ZYcerope/timber.git
+    git clone https://github.com/ZYcerope/Forecast.git
     cd timber
     python -m venv .venv
     source .venv/bin/activate

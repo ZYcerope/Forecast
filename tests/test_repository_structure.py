@@ -22,6 +22,7 @@ def test_root_readme_contains_the_current_project_overview():
     assert "# Forecast Update" in content
     assert "## Project at a glance" in content
     assert "0.2.2.2" in content
+    assert "github.com/ZYcerope/Forecast" in content
 
 
 def test_root_readme_mentions_release_not_yet_published():

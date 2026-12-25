@@ -27,7 +27,7 @@ Use only one Python import namespace inside any single application. Loading iden
 
 ## GitHub repository slug
 
-The requested repository name is Forecast. The repository is currently still ZYcerope/timber because the connected GitHub maintenance interface cannot edit repository settings. After the owner renames it in GitHub Settings → General → Repository name, review clone URLs, badges, package metadata, PyPI Trusted Publisher settings, and any external references.
+The requested repository slug is now active: `ZYcerope/Forecast`, renamed on 25 December 2026. GitHub redirects the old `ZYcerope/timber` URL. Existing local clones should update their origin remote to `https://github.com/ZYcerope/Forecast.git`. Review external links and the PyPI Trusted Publisher configuration after the rename.
 
 GitHub documents that repository pages, issues, stars, and Git operations are redirected after a rename, but recommends updating existing local clone remotes. See the official [repository rename documentation](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
 
