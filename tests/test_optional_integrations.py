@@ -83,7 +83,17 @@ def test_benchmark_plotly_report_renders_model_fold_and_timing_evidence(tmp_path
     from forecast_update.visualization import save_benchmark_html
 
     report = {
-        "benchmark_schema_version": 2,
+        "benchmark_schema_version": 3,
+        "holdout": {
+            "prediction_interval": {"nominal_coverage": 0.9},
+            "predictions": {
+                "dates": ["2026-12-01", "2026-12-02", "2026-12-03"],
+                "actual": [1.0, 2.0, 3.0],
+                "point": [1.1, 1.9, 3.1],
+                "lower": [0.5, 1.3, 2.5],
+                "upper": [1.7, 2.5, 3.7],
+            },
+        },
         "models": {
             "lightgbm": {
                 "fold_metrics": [
@@ -112,6 +122,7 @@ def test_benchmark_plotly_report_renders_model_fold_and_timing_evidence(tmp_path
     assert output.exists() and output.stat().st_size > 1000
     assert "Forecast Update benchmark evidence" in html
     assert "Fold-level MAE" in html
+    assert "Holdout forecast and empirical prediction interval" in html
 
 
 def test_optuna_and_native_tree_importance_helpers():
@@ -139,10 +150,14 @@ def test_optuna_and_native_tree_importance_helpers():
         test_size=40,
         gap=14,
         min_train_size=300,
+        selection_metric="rmse",
     )
     assert search["validation"]["holdout_used"] is False
+    assert search["selection_metric"] == "rmse"
+    assert search["objective"] == "mean_development_fold_rmse"
     assert search["trials_completed"] == 1
     assert len(search["best_fold_mae"]) == 2
+    assert len(search["best_fold_rmse"]) == 2
 
 
 
