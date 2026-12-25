@@ -35,7 +35,7 @@ def build_parser():
     report.add_argument("--program-id", required=True)
     dash = commands.add_parser("dashboard")
     dash.add_argument("--program-id", required=True)
-    dash.add_argument("--output", default="artifacts/foundation-dashboard.png")
+    dash.add_argument("--output", default="artifacts/foundation-dashboard.html")
     reg = commands.add_parser("register-program")
     for field in ("program-id", "name", "period", "budget-limit"):
         reg.add_argument("--" + field, required=True)

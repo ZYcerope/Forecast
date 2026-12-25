@@ -112,7 +112,7 @@ Percentage metrics are expressed in percentage points. A zero or invalid denomin
 
 ## Installation
 
-The first package release has not been published. For development, clone the repository and install the local project:
+The first package release has not yet been published. For development, clone the repository and install the local project:
 
 \`\`\`bash
 git clone https://github.com/ZYcerope/Forecast.git

@@ -143,3 +143,28 @@ def test_optuna_and_native_tree_importance_helpers():
     assert search["validation"]["holdout_used"] is False
     assert search["trials_completed"] == 1
     assert len(search["best_fold_mae"]) == 2
+
+
+
+def test_foundation_dashboard_uses_plotly_html_renderer(tmp_path):
+    pytest.importorskip("plotly")
+    from forecast_update.foundation import FoundationEngine
+    from forecast_update.foundation.reporting import render_programme_dashboard
+
+    engine = FoundationEngine(":memory:")
+    try:
+        engine.register_program(
+            program_id="dashboard",
+            name="Dashboard",
+            period="2027",
+            budget_limit="2500",
+        )
+        output = render_programme_dashboard(
+            engine, "dashboard", tmp_path / "programme.html"
+        )
+        assert output.exists()
+        assert output.stat().st_size > 1000
+        html = output.read_text(encoding="utf-8")
+        assert "Forecast Update programme oversight" in html
+    finally:
+        engine.close()

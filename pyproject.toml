@@ -109,7 +109,7 @@ ignore = ["E501"]
 
 [tool.coverage.run]
 branch = true
-source = ["forecast_update"]
+source = ["forecast_update", "timber", "forecast_quality_engine"]
 omit = [
   "*/warehouse.py",
   "*/tuning.py",

@@ -28,4 +28,4 @@ def test_root_readme_contains_the_current_project_overview():
 def test_root_readme_mentions_the_unpublished_release_state():
     root = Path(__file__).resolve().parents[1]
     content = (root / "README.md").read_text(encoding="utf-8")
-    assert "not yet been published" in content
+    assert "not yet published" in content
