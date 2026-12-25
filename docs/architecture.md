@@ -8,7 +8,9 @@ Forecast Update separates data contracts, feature construction, temporal evaluat
 
 - **Data boundary:** CSV files are size- and row-bounded. DataFrames are checked for required columns, unique chronological timestamps, and finite numeric targets.
 - **Feature boundary:** target and timestamp columns are not direct predictors. Source-feature availability at the forecast origin remains a data-owner responsibility.
-- **Evaluation boundary:** candidate models share features, chronological folds, scoring rules, and the same selection objective. The final holdout is not involved in tuning.
+- **Evaluation boundary:** candidate models share features, chronological folds, scoring rules, and the same selection objective. The final holdout is not involved in selection or interval calibration.
+- **Uncertainty boundary:** symmetric intervals are calibrated from development-only out-of-fold residuals and assessed once on the sealed holdout; no distribution-free guarantee is claimed under temporal dependence.
+- **Diagnostics boundary:** residual summaries and PSI drift scores are descriptive evidence. PSI does not establish causality or a universal alert state.
 - **Model boundary:** LightGBM and XGBoost are lazy-loaded when evaluation is requested. Optional lakehouse, tuning, visualization and explanation integrations are not imported at package import time.
 - **API boundary:** protected routes require high-entropy bearer credentials. The inference endpoint is an explicitly labelled demonstration and does not load a production model.
 - **Native boundary:** Rust, C++ and Julia provide reference calculations for selected metrics and split geometry. They do not duplicate the model training pipeline.
