@@ -47,6 +47,7 @@ def tune_booster(
     min_train_size: int = 300,
     n_jobs: int = 4,
     timeout_seconds: int | None = None,
+    selection_metric: str = "mae",
 ) -> dict[str, Any]:
     """Tune a tree booster on identical expanding-window development folds.
 
@@ -56,6 +57,8 @@ def tune_booster(
     """
     if model not in {"lightgbm", "xgboost"}:
         raise ValueError("model must be lightgbm or xgboost")
+    if selection_metric not in {"mae", "rmse"}:
+        raise ValueError("selection_metric must be mae or rmse")
     trials_value = _positive_integer("trials", trials, 1)
     splits_value = _positive_integer("n_splits", n_splits, 2)
     width_value = _positive_integer("test_size", test_size, 1)
@@ -86,7 +89,7 @@ def tune_booster(
     except ImportError as exc:
         raise RuntimeError("Install forecast_update[research] for Optuna search") from exc
 
-    from sklearn.metrics import mean_absolute_error
+    from sklearn.metrics import mean_absolute_error, mean_squared_error
 
     def objective(trial):
         learning_rate = trial.suggest_float("learning_rate", 0.01, 0.15, log=True)
@@ -128,6 +131,8 @@ def tune_booster(
             )
 
         fold_scores: list[float] = []
+        fold_mae: list[float] = []
+        fold_rmse: list[float] = []
         fold_seconds: list[float] = []
         for fold in folds:
             train_x = features.iloc[: fold.train_end]
@@ -145,13 +150,19 @@ def tune_booster(
             if prediction.size != validation_y.size or not np.isfinite(prediction).all():
                 raise ValueError("estimator returned invalid validation predictions")
 
-            fold_score = float(mean_absolute_error(validation_y, prediction))
+            mae_value = float(mean_absolute_error(validation_y, prediction))
+            rmse_value = float(np.sqrt(mean_squared_error(validation_y, prediction)))
+            fold_mae.append(mae_value)
+            fold_rmse.append(rmse_value)
+            fold_score = mae_value if selection_metric == "mae" else rmse_value
             fold_scores.append(fold_score)
             trial.report(float(np.mean(fold_scores)), step=fold.number)
             if trial.should_prune():
                 raise optuna.TrialPruned()
 
-        trial.set_user_attr("fold_mae", fold_scores)
+        trial.set_user_attr("fold_mae", fold_mae)
+        trial.set_user_attr("fold_rmse", fold_rmse)
+        trial.set_user_attr("fold_scores", fold_scores)
         trial.set_user_attr("fold_fit_predict_seconds", fold_seconds)
         return float(np.mean(fold_scores))
 
@@ -188,13 +199,18 @@ def tune_booster(
         )
 
     best_trial = study.best_trial
-    fold_scores = [float(score) for score in best_trial.user_attrs.get("fold_mae", [])]
+    fold_mae = [float(score) for score in best_trial.user_attrs.get("fold_mae", [])]
+    fold_rmse = [float(score) for score in best_trial.user_attrs.get("fold_rmse", [])]
+    fold_scores = [float(score) for score in best_trial.user_attrs.get("fold_scores", [])]
     return {
         "model": model,
-        "objective": "mean_development_fold_mae",
+        "selection_metric": selection_metric,
+        "objective": f"mean_development_fold_{selection_metric}",
         "best_value": float(best_trial.value),
         "best_params": dict(best_trial.params),
-        "best_fold_mae": fold_scores,
+        "best_fold_scores": fold_scores,
+        "best_fold_mae": fold_mae,
+        "best_fold_rmse": fold_rmse,
         "best_fold_std": (
             float(np.std(fold_scores, ddof=1)) if len(fold_scores) > 1 else 0.0
         ),
