@@ -16,7 +16,15 @@ import pandas as pd
 from .config import validate_config
 from .data import make_series, validate_frame
 from .features import build_features
+from .diagnostics import population_stability_index, residual_summary
+from .explainability import tree_feature_importance_summary
 from .metrics import regression_metrics
+from .uncertainty import (
+    calibrate_absolute_error_radius,
+    interval_metrics,
+    prediction_interval,
+    validate_alpha,
+)
 from .validation import Fold, chronological_holdout, expanding_window_folds
 
 
@@ -193,6 +201,46 @@ def _dataset_fingerprint(frame: pd.DataFrame) -> str:
     return digest.hexdigest()
 
 
+def _residual_diagnostics(actual: np.ndarray, predicted: np.ndarray) -> dict[str, float]:
+    """Keep compact, auditable residual diagnostics alongside point metrics."""
+    result = residual_summary(actual, predicted)
+    keys = ("bias", "residual_std", "residual_p05", "residual_median", "residual_p95")
+    return {key: float(result[key]) for key in keys}
+
+
+def _feature_importance_report(model: Any, features: pd.DataFrame) -> dict[str, Any]:
+    """Expose estimator-native importance without claiming causal attribution."""
+    booster = getattr(model, "booster_", None)
+    has_importance = hasattr(model, "feature_importances_") or callable(
+        getattr(booster, "feature_importance", None)
+    )
+    if not has_importance:
+        return {"status": "unavailable", "source": None, "top_features": []}
+
+    ranked = tree_feature_importance_summary(
+        model,
+        features,
+        max_rows=min(2000, len(features)),
+    )
+    total = float(ranked["importance"].sum())
+    top_features = [
+        {
+            "feature": str(row.feature),
+            "importance": float(row.importance),
+            "relative_importance_pct": (
+                0.0 if total <= 0.0 else float(row.importance / total * 100.0)
+            ),
+        }
+        for row in ranked.head(25).itertuples(index=False)
+    ]
+    return {
+        "status": "available",
+        "source": "estimator_native_importance",
+        "interpretation": "relative model reliance; not causal effect",
+        "top_features": top_features,
+    }
+
+
 def evaluate(
     seed: int = 20261225,
     *,
@@ -207,6 +255,7 @@ def evaluate(
     n_jobs: int = 4,
     seasonal_period: int = 7,
     selection_metric: str = "mae",
+    interval_alpha: float = 0.1,
 ) -> dict[str, Any]:
     """Compare both boosters using shared chronological folds and one sealed holdout.
 
@@ -234,6 +283,7 @@ def evaluate(
         or seasonal_period < 1
     ):
         raise ValueError("seasonal_period must be a positive integer")
+    interval_alpha_value = validate_alpha(interval_alpha)
 
     source_frame = make_series(seed=seed) if frame is None else frame.copy()
     validate_frame(source_frame)
@@ -255,6 +305,17 @@ def evaluate(
         rows=len(source_frame),
     )
     x, used_features = _finite_feature_matrix(source_frame, feature_columns)
+    run_configuration = {
+        **config,
+        "n_estimators": n_estimators,
+        "n_jobs": n_jobs,
+        "seasonal_period": seasonal_period,
+        "interval_alpha": interval_alpha_value,
+        "feature_columns": used_features,
+    }
+    configuration_sha256 = hashlib.sha256(
+        json.dumps(run_configuration, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     development_end, holdout_start = chronological_holdout(
         len(source_frame),
         holdout_size=config["holdout_size"],
@@ -334,10 +395,12 @@ def evaluate(
         },
     }
     model_reports: dict[str, Any] = {}
+    calibration_errors: dict[str, list[float]] = {}
     started_all = perf_counter()
 
     for name, factory in factories.items():
         fold_records: list[dict[str, Any]] = []
+        calibration_errors[name] = []
         fit_times: list[float] = []
         predict_times: list[float] = []
         for fold in folds:
@@ -363,6 +426,8 @@ def evaluate(
                 y_train=train_y,
                 seasonal_period=seasonal_period,
             )
+            fold_residuals = _residual_diagnostics(test_y, prediction)
+            calibration_errors[name].extend(np.abs(prediction - test_y).tolist())
             fold_records.append(
                 {
                     "fold": fold.number,
@@ -372,6 +437,7 @@ def evaluate(
                     "test_start": fold.test_start,
                     "test_end": fold.test_end,
                     "metrics": metrics,
+                    "residual_diagnostics": fold_residuals,
                 }
             )
 
@@ -396,6 +462,7 @@ def evaluate(
                 "predict": _timing_summary(predict_times),
             },
             "fit_evaluation_seconds": float(sum(fit_times) + sum(predict_times)),
+            "out_of_fold_calibration_rows": len(calibration_errors[name]),
         }
 
     baseline_reports = _baseline_report(
@@ -432,6 +499,58 @@ def evaluate(
         y_train=y[:development_end],
         seasonal_period=seasonal_period,
     )
+
+    calibration_actual = np.concatenate([
+        y[fold.test_start : fold.test_end] for fold in folds
+    ])
+    calibration_prediction = np.concatenate([
+        np.asarray(
+            calibration_errors[name],
+            dtype=np.float64,
+        )
+        for name in ()
+    ]) if False else None
+    champion_errors = np.asarray(calibration_errors[champion], dtype=np.float64)
+    calibration_radius = calibrate_absolute_error_radius(
+        champion_errors,
+        np.zeros_like(champion_errors),
+        alpha=interval_alpha_value,
+    )
+    calibration_rank = min(
+        champion_errors.size,
+        int(np.ceil((champion_errors.size + 1) * (1.0 - interval_alpha_value))),
+    )
+    interval_lower, interval_upper = prediction_interval(
+        holdout_prediction,
+        calibration_radius,
+    )
+    holdout_interval_metrics = interval_metrics(
+        holdout_y,
+        interval_lower,
+        interval_upper,
+        alpha=interval_alpha_value,
+    )
+    holdout_residual_diagnostics = _residual_diagnostics(
+        holdout_y,
+        holdout_prediction,
+    )
+    feature_drift_scores = {
+        name: float(
+            population_stability_index(
+                x.iloc[:development_end][name],
+                x.iloc[holdout_start:][name],
+            )
+        )
+        for name in used_features
+    }
+    feature_importance = _feature_importance_report(
+        final_model,
+        x.iloc[:development_end],
+    )
+    holdout_dates = [
+        pd.Timestamp(value).isoformat()
+        for value in source_frame["date"].iloc[holdout_start:]
+    ]
     holdout_baselines = _baseline_predictions(
         y[:development_end],
         len(holdout_y),
@@ -448,8 +567,10 @@ def evaluate(
     }
 
     return {
-        "benchmark_schema_version": 2,
+        "benchmark_schema_version": 3,
         "seed": config["seed"],
+        "configuration": run_configuration,
+        "configuration_sha256": configuration_sha256,
         "dataset": {
             "kind": "synthetic" if frame is None else "caller_supplied",
             "feature_availability_policy": "caller must ensure all source predictors are available at prediction origin",
@@ -476,6 +597,13 @@ def evaluate(
         "models": model_reports,
         "baselines": baseline_reports,
         "champion": champion,
+        "feature_drift": {
+            "method": "population_stability_index",
+            "reference_period": "development_prefix",
+            "comparison_period": "sealed_holdout",
+            "interpretation": "distribution shift only; thresholds are application-specific",
+            "scores": feature_drift_scores,
+        },
         "holdout": {
             "development_end": development_end,
             "holdout_start": holdout_start,
@@ -483,6 +611,25 @@ def evaluate(
             "status": "evaluated_once_after_cv_selection",
             "champion": champion,
             "metrics": holdout_metrics,
+            "residual_diagnostics": holdout_residual_diagnostics,
+            "predictions": {
+                "dates": holdout_dates,
+                "actual": holdout_y.astype(float).tolist(),
+                "point": holdout_prediction.astype(float).tolist(),
+                "lower": interval_lower.astype(float).tolist(),
+                "upper": interval_upper.astype(float).tolist(),
+            },
+            "prediction_interval": {
+                "method": "expanding_window_out_of_fold_absolute_error",
+                "alpha": interval_alpha_value,
+                "nominal_coverage": 1.0 - interval_alpha_value,
+                "calibration_rows": int(champion_errors.size),
+                "calibration_quantile_rank": calibration_rank,
+                "radius": calibration_radius,
+                "empirical_metrics": holdout_interval_metrics,
+                "coverage_guarantee": "none; temporal dependence, drift, and non-stationarity can invalidate exchangeability assumptions",
+            },
+            "feature_importance": feature_importance,
             "baseline_metrics": holdout_baseline_metrics,
             "timing": {
                 "fit_seconds": final_fit_seconds,
