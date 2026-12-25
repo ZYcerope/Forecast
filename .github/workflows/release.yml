@@ -85,7 +85,7 @@ jobs:
           cmake --build build/consumer --parallel
           ctest --test-dir build/consumer --output-on-failure
       - name: Install Julia 1.13.5
-        uses: julia-actions/setup-julia@4c0cb0fce8556fdb04a90347310e5db8b1f98fb9
+        uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687
         with:
           version: "1.13.5"
       - name: Run Julia conformance tests
