@@ -32,8 +32,8 @@ std::vector<Fold> folds(
 }
 
 Metrics metrics(
-    const std::vector<double>& actual,
-    const std::vector<double>& predicted,
+    std::span<const double> actual,
+    std::span<const double> predicted,
     double epsilon
 ) {
     if (actual.empty() || actual.size() != predicted.size()

@@ -201,7 +201,7 @@ Do not commit real credentials. Before exposing a service beyond localhost, use 
 | Language | Baseline | Scope | Quality gate |
 |---|---|---|---|
 | Rust | 1.101.0 stable | Checked temporal fold geometry and metric reference calculations | rustfmt, Clippy, tests, advisory scan |
-| C++ | C++23 | Metric and split reference routines | CMake, CTest, ASan, UBSan, installed consumer |
+| C++ | C++23 | Metric and split reference routines using non-owning `std::span` inputs | CMake, CTest, ASan, UBSan, installed consumer |
 | Julia | 1.13.5 stable | Independent metric and temporal-boundary conformance | Julia package tests |
 
 C++23 is used instead of experimental C++26 features so the native baseline remains practical across supported compilers and standard libraries.

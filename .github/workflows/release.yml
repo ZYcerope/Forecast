@@ -71,6 +71,7 @@ jobs:
           cargo fmt --all -- --check
           cargo clippy --all-targets --all-features -- -D warnings
           cargo test --all-targets --all-features
+          cargo build --release --all-targets
           cargo generate-lockfile
           cargo install cargo-audit --locked
           cargo audit --deny warnings
@@ -98,7 +99,10 @@ jobs:
         run: |
           python -m pip install --no-deps --force-reinstall dist/forecast_update-0.2.2.2-*.whl
           python -c "from forecast_update import __version__; assert __version__ == '0.2.2.2'"
+          python -c "from forecast_update.validation import expanding_window_folds; assert len(expanding_window_folds(100, n_splits=2, test_size=10, gap=0, min_train_size=10)) == 2"
+          python -c "from forecast_update.foundation.engine import FoundationEngine; engine = FoundationEngine(':memory:'); engine.close()"
           forecast-update version
+          forecast-update-foundation --help
       - name: Upload verified distributions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -2,4 +2,4 @@
 __version__ = "0.2.2.2"
 __maintainer__ = "ZYcerope"
 
-__all__ = ["__version__", "__maintainer__"]
+__all__ = ["__maintainer__", "__version__"]

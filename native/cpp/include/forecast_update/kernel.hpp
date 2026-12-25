@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace forecast_update {
@@ -30,9 +31,10 @@ std::vector<Fold> folds(
     std::size_t gap,
     std::size_t min_train
 );
+
 Metrics metrics(
-    const std::vector<double>& actual,
-    const std::vector<double>& predicted,
+    std::span<const double> actual,
+    std::span<const double> predicted,
     double epsilon = 1e-8
 );
 

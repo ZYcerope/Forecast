@@ -59,6 +59,9 @@ jobs:
         working-directory: native/rust
       - run: cargo test --all-targets --all-features
         working-directory: native/rust
+      - name: Verify optimized Rust release profile
+        run: cargo build --release --all-targets
+        working-directory: native/rust
       - run: cargo package --allow-dirty --no-verify
         working-directory: native/rust
 

@@ -378,9 +378,25 @@ class FoundationEngine:
                 raise GovernanceError("revised amount exceeds single-award ceiling")
             if "category" in values and values["category"] not in json.loads(programme["categories_json"]):
                 raise GovernanceError("revised category is not allowed")
-            assignment=",".join(f"{key}=?" for key in values)
-            db.execute(f"UPDATE proposals SET {assignment},revision=revision+1,status='submitted',updated_at=? WHERE proposal_id=?",
-                (*values.values(),_now(),proposal_id))
+            update_statements = {
+                "purpose": "UPDATE proposals SET purpose=? WHERE proposal_id=?",
+                "requested_amount": "UPDATE proposals SET requested_amount=? WHERE proposal_id=?",
+                "risk_band": "UPDATE proposals SET risk_band=? WHERE proposal_id=?",
+                "category": "UPDATE proposals SET category=? WHERE proposal_id=?",
+                "due_diligence_complete": (
+                    "UPDATE proposals SET due_diligence_complete=? WHERE proposal_id=?"
+                ),
+            }
+            for field, value in values.items():
+                statement = update_statements.get(field)
+                if statement is None:
+                    raise GovernanceError("resubmission contains an unsupported field")
+                db.execute(statement, (value, proposal_id))
+            db.execute(
+                "UPDATE proposals SET revision=revision+1,status='submitted',updated_at=? "
+                "WHERE proposal_id=?",
+                (_now(), proposal_id),
+            )
             self._append_event(db,"proposal.resubmitted",proposal_id,{
                 "revision":proposal["revision"]+1,"changed_fields":sorted(values),"submitted_by":actor})
         return self.get_proposal(proposal_id)

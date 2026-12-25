@@ -13,3 +13,6 @@ categories = ["science", "algorithms"]
 [dependencies]
 rayon = "1.11"
 thiserror = "2.0"
+
+[profile.release]
+trim-paths = "object"
