@@ -263,7 +263,7 @@ The tag-driven release workflow verifies the project version, reruns quality and
 
 The publishing job is isolated from the build job and receives write/OIDC permissions only after verification succeeds. Before publication, configure the PyPI Trusted Publisher for owner \`ZYcerope\`, repository \`Forecast\`, workflow \`release.yml\`, and GitHub environment \`pypi\`. Do not publish while an unreviewed security exception remains.
 
-No release tag, package upload, or GitHub Release is claimed for version 0.2.2.2.
+No release tag, package upload, or GitHub Release is claimed for version 0.3.0.0.2.
 
 ## Documentation
 
