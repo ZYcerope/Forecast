@@ -1,4 +1,4 @@
-"""File readers for validated research data."""
-from .csv import read_csv_frame
+"""Bounded and chunked readers for historical and future data."""
+from .csv import iter_csv_frames, read_csv_frame, read_future_csv
 
-__all__ = ["read_csv_frame"]
+__all__ = ["iter_csv_frames", "read_csv_frame", "read_future_csv"]

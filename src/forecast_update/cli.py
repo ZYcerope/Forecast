@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from . import __version__
+from ._version import __version__
 from .data.loaders.csv import read_csv_frame
 from .training import evaluate
 

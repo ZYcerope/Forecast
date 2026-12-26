@@ -42,7 +42,6 @@ jobs:
           python -m pip install -r /tmp/forecast-update-audit-requirements.txt
           python -m pip check
       - name: Audit installed third-party dependencies and source
-        # Keep only the exact upstream advisory exception documented in README.
         run: |
           pip-audit --strict --ignore-vuln CVE-2026-92786 --local
           bandit -q -r src -ll
@@ -102,6 +101,9 @@ jobs:
           python -c "from forecast_update.validation import expanding_window_folds; assert len(expanding_window_folds(100, n_splits=2, test_size=10, gap=0, min_train_size=10)) == 2"
           python -c "from forecast_update.foundation.engine import FoundationEngine; engine = FoundationEngine(':memory:'); engine.close()"
           forecast-update version
+          forecast-update forecast --help
+          forecast-update backtest --help
+          forecast-update predict --help
           forecast-update-foundation --help
       - name: Upload verified distributions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

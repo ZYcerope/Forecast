@@ -12,6 +12,8 @@ import zipfile
 
 REQUIRED_MODULES = {
     "forecast_update/__init__.py",
+    "forecast_update/_version.py",
+    "forecast_update/data/scan.py",
     "forecast_update/api.py",
     "forecast_update/cli.py",
     "forecast_update/metrics.py",

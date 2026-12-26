@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.3.2 — 2026-12-26
+
+**Scope: machine learning, data science, time-series forecasting, and large-data workflows.**
+
+| Area | Upgrade | Engineering evidence |
+|---|---|---|
+| Future forecasting | Add recursive multi-step future forecasts over regular timestamp frequencies with calendar, lag, rolling, and optional known-future exogenous features | Forecasting unit and backend smoke tests |
+| Forecast intervals | Calibrate empirical symmetric bounds on a separate final training window and expose calibration metadata and limitations | Calibration output and forecast contract tests |
+| Rolling-origin evaluation | Add repeated forecast-origin backtesting with configurable horizon, embargo, minimum history, and horizon-step error profiles | Rolling-origin test suite |
+| Baselines | Compare each backtest fold with last-value and seasonal-naive baselines | Fold-level baseline metrics |
+| Native model artifacts | Save LightGBM text and XGBoost UBJ models with a JSON schema manifest and SHA-256 integrity verification; avoid pickle serialization | Save/load round-trip and tamper-rejection tests |
+| Inference API | Add authenticated future-forecast API with horizon limits, strict request contracts, security headers, and sanitized errors | FastAPI security and response tests |
+| CLI | Add forecast, predict, and backtest commands alongside benchmark and version | CLI contract tests |
+| Large data | Add bounded chunked CSV iteration, future-feature CSV validation, and optional lazy Polars CSV/Parquet scans | Chunk-boundary and optional scan tests |
+| Product focus | Clarify the product goal around ML forecasting, data-science evaluation, future horizons, reproducibility, and scale boundaries | README and operational documentation |
+| Versioning | Align Python, Rust, C++23, Julia, citation, distribution validation, and release workflow metadata on 0.3.2 | Version-contract checks |
+| Security disclosure | Document the temporary LightGBM CVE-2026-92786 exception, trusted-artifact requirement, and production-release blocker | Dependency audit exception remains scoped to one advisory |
+
+### Model and data boundaries
+
+The 0.3.2 forecasting estimator uses a recursive one-step model for multi-step predictions. Prediction errors can accumulate with horizon length. Calibration uses a separate single-origin recursive holdout window and reports empirical bounds without a formal coverage guarantee. Exogenous features are accepted only when corresponding future values are supplied and aligned to forecast timestamps.
+
+Chunked CSV reading and Polars lazy scans improve input and analysis workflows. The LightGBM/XGBoost feature matrix remains in-memory; 0.3.2 is not a distributed or out-of-core trainer.
+
+### Release state
+
+This is an engineering release increment on a development branch. Package publication and a version tag remain separate release actions.
+
+---
+
 ## 0.3.0.0 — 2026-12-25
 
 **Status: engineering candidate.** This major feature increment remains separate from a published package or GitHub Release.

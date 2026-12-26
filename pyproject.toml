@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "forecast-update"
-version = "0.3.0.0"
-description = "A fast, reproducible framework for time-aware forecasting and model-quality evaluation."
+version = "0.3.2"
+description = "A reproducible machine-learning toolkit for future-horizon forecasting, temporal backtesting, and data-science workflows."
 readme = "README.md"
 requires-python = ">=3.14"
 license = { file = "LICENSE" }
