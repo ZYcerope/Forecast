@@ -1,11 +1,15 @@
 import pytest
 
-pl = pytest.importorskip("polars")
 
-from forecast_update.data import collect_dataset, scan_dataset
+def _api():
+    pl = pytest.importorskip("polars")
+    from forecast_update.data import collect_dataset, scan_dataset
+
+    return pl, collect_dataset, scan_dataset
 
 
 def test_lazy_csv_scan_projects_columns_and_collects_in_streaming_mode(tmp_path):
+    pl, collect_dataset, scan_dataset = _api()
     source = tmp_path / "sample.csv"
     source.write_text(
         "date,target,unused\n"
@@ -22,7 +26,9 @@ def test_lazy_csv_scan_projects_columns_and_collects_in_streaming_mode(tmp_path)
 
 
 def test_lazy_parquet_scan_and_invalid_projection(tmp_path):
+    _, collect_dataset, scan_dataset = _api()
     source = tmp_path / "sample.parquet"
+    pl = pytest.importorskip("polars")
     pl.DataFrame({"id": [1, 2, 3], "value": [10.0, 20.0, 30.0]}).write_parquet(source)
     result = collect_dataset(scan_dataset(source, columns=("id", "value")))
     assert result.height == 3
@@ -33,6 +39,7 @@ def test_lazy_parquet_scan_and_invalid_projection(tmp_path):
 
 
 def test_lazy_scan_rejects_invalid_column_and_row_limit_values(tmp_path):
+    _, _, scan_dataset = _api()
     source = tmp_path / "sample.csv"
     source.write_text("id,value\n1,2\n", encoding="utf-8")
     with pytest.raises(ValueError, match="sequence"):

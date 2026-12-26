@@ -21,8 +21,8 @@ def _read_version(path: Path, pattern: str, description: str) -> str:
 def validate(expected_tag: str | None = None) -> str:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     version = project["project"]["version"]
-    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", version):
-        raise ValueError("Python distribution version must use four numeric components")
+    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise ValueError("Python distribution version must use three numeric components")
 
     source_version = _read_version(
         ROOT / "src/forecast_update/_version.py",
@@ -63,7 +63,7 @@ def validate(expected_tag: str | None = None) -> str:
             raise ValueError(f"{name} version {actual} does not match expected {required}")
 
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    if f"## {version} — 2026-12-25" not in changelog:
+    if f"## {version} — 2026-12-26" not in changelog:
         raise ValueError("CHANGELOG.md must contain the dated version entry")
     if expected_tag is not None and expected_tag != f"v{version}":
         raise ValueError(f"tag {expected_tag!r} does not match v{version}")
