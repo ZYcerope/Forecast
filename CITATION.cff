@@ -3,7 +3,7 @@ message: "Please cite the repository and exact release version when reusing this
 title: "Forecast Update: Time-aware Tabular Forecasting and Model Quality Evaluation"
 authors:
   - family-names: ZYcerope
-version: 0.3.0.0
+version: 0.3.2
 repository-code: "https://github.com/ZYcerope/Forecast"
 license: MIT
 keywords:

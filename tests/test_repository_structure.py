@@ -20,7 +20,7 @@ def test_root_readme_contains_the_current_project_overview():
     content = (root / "README.md").read_text(encoding="utf-8")
     assert "# Forecast Update" in content
     assert "## Project at a glance" in content
-    assert "0.3.0.0" in content
+    assert "0.3.2" in content
     assert "ZYcerope/Forecast" in content
     assert "timber" not in content.lower()
 

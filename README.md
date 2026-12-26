@@ -1,121 +1,96 @@
 # Forecast Update
 
-**Time-aware forecasting, temporal evaluation, and model-quality evidence.**
+**Machine-learning forecasting and data-science evaluation for real future horizons.**
 
-Forecast Update is a Python-first engineering toolkit for reproducible tabular forecasting. It combines strict data contracts, chronological validation, model comparison, diagnostic metrics, experiment profiles, and inspectable evidence records. Rust, C++23, and Julia provide independent reference checks for selected numerical and temporal contracts.
+Forecast Update is a Python-first toolkit for data scientists, machine-learning engineers, and analysts who need to train, validate, backtest, and run time-series forecasts. Its purpose is explicit: turn historical, timestamped data into reproducible future-horizon predictions with defensible evaluation, controlled data handling, and inspectable model artifacts.
 
-![Forecast Update architecture and evaluation pipeline](docs/assets/forecast-update-pipeline.svg)
+![Forecast Update pipeline](docs/assets/forecast-update-pipeline.svg)
 
-[Project at a glance](#project-at-a-glance) · [Capabilities](#capabilities) · [Architecture](#architecture) · [Installation](#installation) · [Quick start](#quick-start) · [Validation](#validation-and-quality-gates) · [Release](#release-and-package-publishing)
+[Purpose](#purpose) · [Capabilities](#capabilities) · [Quick start](#quick-start) · [Future forecasting](#future-forecasting) · [Backtesting](#rolling-origin-backtesting) · [Large datasets](#large-datasets) · [Validation](#quality-and-validation)
 
-## Project at a glance
+## Project status
 
-| Property | Project contract |
+| Property | Value |
 |---|---|
 | Product | Forecast Update |
-| GitHub repository | [ZYcerope/Forecast](https://github.com/ZYcerope/Forecast) |
+| Version | **0.3.2** |
+| Release track | ML forecasting engineering candidate |
 | Python distribution | \`forecast-update\` |
-| Canonical Python import | \`forecast_update\` |
-| CLI | \`forecast-update\` |
-| Governance CLI | \`forecast-update-foundation\` |
-| Project version | **0.3.0.0** |
-| Version date | **25 December 2026** |
-| Release state | Engineering candidate; not yet published to PyPI or GitHub Releases |
-| License | MIT |
-| Primary runtime | Python 3.14+ |
-| Python CI matrix | Python 3.14.11 and 3.15.3 |
-| Native reference toolchains | Rust 1.101.0, C++23, Julia 1.13.5 |
+| Canonical import | \`forecast_update\` |
+| Runtime | Python 3.14+ |
 | Estimators | LightGBM and XGBoost |
-| Validation | Expanding-window folds, explicit embargo, sealed final holdout |
-| Metrics | MAE, RMSE, MAPE, WAPE, sMAPE, and training-reference MASE |
-| Optional research | Optuna |
-| Optional analytics | Polars, PyArrow, DuckDB, and Plotly |
-| Evidence | Dataset fingerprint, configuration digest, environment, fold plan, metrics, and timing |
+| Core data stack | NumPy and pandas |
+| Large-data query stack | Optional Polars, PyArrow, and DuckDB |
+| Research and tuning | Optional Optuna |
+| Visual reporting | Optional Plotly |
+| License | MIT |
 
-The version is the source project's engineering version. It does not imply that a package upload, release tag, GitHub Release, or signed artifact already exists.
+Version 0.3.2 is prepared on a development branch. The version is not yet published to PyPI or tagged as a GitHub Release.
+
+## Purpose
+
+Forecast Update is designed around four connected jobs:
+
+1. **Prepare reliable time-indexed data.** Validate timestamp order, uniqueness, target values, feature availability, and input size before training.
+2. **Train and compare machine-learning models.** Build calendar, lag, and rolling features; train LightGBM or XGBoost; compare the result with simple forecasting baselines.
+3. **Evaluate the future, not the past.** Run rolling-origin backtests at the same forecast horizon used by a real deployment. Report error by fold and by horizon step.
+4. **Create reproducible forecast artifacts.** Save models in their native LightGBM or XGBoost format, verify artifact checksums, reload the model, and serve forecasts through a protected API.
+
+The project is not a weather service, a general-purpose AutoML black box, or a promise that a model will predict every dataset accurately. Predictive quality depends on the dataset, horizon, feature availability, structural stability, and evaluation design.
 
 ## Capabilities
 
-### Data contracts and ingestion
+### Future-horizon forecasting
 
-Input checks reject malformed data early rather than letting failures emerge deep inside model fitting. They cover required timestamp and target columns, chronological uniqueness, finite values, bounded CSV ingestion, duplicate headers, and regular-file checks.
+- Recursive multi-step forecasts for daily, weekly, monthly, hourly, and other regular frequencies supported by pandas.
+- Calendar encodings for weekday, annual position, and month.
+- Historical target lags and rolling mean, standard deviation, minimum, and maximum.
+- Optional numeric exogenous predictors.
+- Strict future-feature input: every exogenous predictor used during training must be supplied for every future timestamp.
+- Empirical symmetric prediction intervals calibrated on a separate final training window.
+- Native model artifact saving and loading without Python pickle serialization.
 
-### Point-in-time feature construction
+### Model evaluation and data science
 
-Feature builders provide calendar, lag, and rolling-window predictors. Each feature should document when its source value becomes available. A feature that is not known at the forecast origin is not valid merely because it exists in the historical dataframe.
+- LightGBM and XGBoost estimators.
+- Expanding-window temporal validation with a configurable embargo.
+- Rolling-origin backtesting across repeated forecast origins.
+- Per-fold metrics and horizon-step error profiles.
+- Last-value and seasonal-naive baselines.
+- MAE, RMSE, MAPE, WAPE, sMAPE, and MASE in the benchmark engine.
+- Residual diagnostics, feature drift, estimator-native feature importance, and reproducible run metadata in the benchmark engine.
 
-### Chronological model evaluation
+### Large data workflows
 
-The default evaluation protocol uses expanding training windows and non-overlapping test windows. An explicit embargo separates training and validation periods. Model candidates share the same feature matrix, fold plan, metric implementation, and development-only selection rule. Rolling-origin out-of-fold predictions from development folds calibrate symmetric prediction intervals, which are scored once against the sealed holdout.
+- Bounded CSV reading with file, row, and column limits.
+- Chunked CSV iteration that validates global chronological order across batches.
+- Lazy Polars scans for CSV and Parquet with projection pushdown.
+- Streaming collection for supported Polars operations.
+- DuckDB and PyArrow as optional tools for analytical queries and Parquet workflows.
 
-### Model comparison and baselines
-
-LightGBM and XGBoost are evaluated against last-value and seasonal-naive baselines. Baselines are reported separately from learned estimators so added model complexity must demonstrate an actual improvement.
-
-### Quality diagnostics
-
-Reports include absolute and percentage error metrics, fold and holdout residual diagnostics, population-stability drift scores, calibrated prediction-interval coverage and width, and estimator-native feature-importance summaries. Feature importance is model metadata, not a causal explanation. Drift scores indicate distribution change, not model failure by themselves.
-
-### Reproducible evidence
-
-A run can record the source revision, environment, dataset schema and fingerprint, canonical experiment configuration and digest, fold boundaries, candidate parameters, seeds, metrics, elapsed time, and artifact integrity metadata. A digest identifies content; it is not a digital signature.
+**Important scale boundary:** chunked ingestion and lazy scans reduce the amount of data materialized during reading and exploration. The LightGBM/XGBoost training path in 0.3.2 still constructs an in-memory pandas feature matrix. It is not an out-of-core distributed trainer.
 
 ## Architecture
 
 \`\`\`mermaid
 flowchart TD
-    A[Input data] --> B[Schema and time validation]
-    B --> C[Point-in-time feature builders]
-    C --> D[Chronological split planner]
-    D --> E[Shared evaluation contract]
-    E --> F[LightGBM candidate]
-    E --> G[XGBoost candidate]
-    E --> H[Naive baselines]
-    F --> I[Metrics and diagnostics]
-    G --> I
-    H --> I
-    I --> J[Experiment evidence]
-    J --> K[Review and final holdout]
-    L[Rust / C++ / Julia reference checks] --> I
+    A[CSV or Parquet data] --> B[Schema and chronology checks]
+    B --> C[Calendar, lag and rolling features]
+    C --> D[Temporal fold planner]
+    D --> E[LightGBM or XGBoost]
+    E --> F[Rolling-origin backtest]
+    F --> G[Baseline and horizon comparison]
+    G --> H[Forecast quality report]
+    E --> I[Native model artifact]
+    I --> J[Future forecast API or CLI]
+    K[Polars lazy scans and DuckDB queries] --> B
 \`\`\`
 
-Python is authoritative for ingestion, features, estimators, reporting, APIs, and packaging. Native components implement narrow reference routines; they do not duplicate the model-training stack.
-
-### Evaluation rules
-
-| Concern | Rule |
-|---|---|
-| Timestamp | Parseable, unique, and chronological |
-| Target | Numeric, finite, and never passed as a direct predictor |
-| Feature availability | Known at the forecast origin for the requested horizon |
-| Development folds | Expanding, chronological, non-overlapping test intervals |
-| Embargo | Explicit gap between training and test windows |
-| Tuning | Development folds only |
-| Final holdout | Sealed during candidate selection and evaluated once |
-| Candidate comparison | Same features, splits, and scoring contract |
-| Evidence | Record parameters, environment, split geometry, and data fingerprint |
-
-## Metrics
-
-All metrics use aligned, finite actual and predicted vectors.
-
-| Metric | Definition and policy |
-|---|---|
-| MAE | Mean absolute error |
-| RMSE | Root mean squared error |
-| MAPE | Mean absolute percentage error; near-zero actual values are excluded and the eligible-row count is reported |
-| WAPE | Aggregate absolute error divided by the sum of absolute actual values |
-| sMAPE | Symmetric percentage error; rows with a near-zero combined denominator are excluded |
-| MASE | MAE divided by a seasonal-naive scale calculated from training history only |
-| Prediction interval coverage | Empirical fraction of holdout observations inside calibrated bounds |
-| Mean interval width | Average distance between calibrated upper and lower bounds |
-| Winkler interval score | Proper interval score that penalizes wide ranges and missed observations |
-
-Percentage metrics are expressed in percentage points. A zero or invalid denominator is represented as \`null\`, not fabricated as zero. Arithmetic overflow and non-finite intermediate results are rejected.
+Python owns data ingestion, feature construction, estimation, backtesting, artifact handling, and the inference API. Rust, C++23, and Julia remain independent reference implementations for selected numeric and temporal contracts, not alternate model-training stacks.
 
 ## Installation
 
-The first package release has not yet been published. For development, clone the repository and install the local project:
+Python 3.14 or newer is required by the current dependency contract.
 
 \`\`\`bash
 git clone https://github.com/ZYcerope/Forecast.git
@@ -123,7 +98,7 @@ cd Forecast
 python -m pip install -e ".[dev]"
 \`\`\`
 
-Optional profiles:
+Optional capability groups:
 
 \`\`\`bash
 python -m pip install -e ".[lakehouse]"
@@ -132,89 +107,189 @@ python -m pip install -e ".[visuals]"
 python -m pip install -e ".[full]"
 \`\`\`
 
-Dependency ranges are compatibility constraints, not a lockfile. For controlled benchmarks and production deployments, preserve exact resolved versions, wheel hashes, platform, and compiler metadata.
-
-After the first approved publication, the intended consumer command will be:
-
-\`\`\`bash
-python -m pip install forecast-update
-\`\`\`
+Exact dependency versions and hashes should be locked for controlled experiments and deployments. The ranges in project metadata define supported compatibility boundaries, not a reproducible environment lock.
 
 ## Quick start
 
+Load a historical series, train a forecasting model, and generate a future horizon:
+
 \`\`\`python
-from forecast_update.validation import expanding_window_folds
-from forecast_update.metrics import regression_metrics
+from forecast_update import fit_forecaster
+from forecast_update.data import make_series
 
-folds = expanding_window_folds(
-    2_184,
-    n_splits=8,
-    test_size=90,
-    gap=14,
-    min_train_size=540,
+history = make_series(rows=2184, seed=42)
+model = fit_forecaster(
+    history,
+    model="lightgbm",
+    lags=(1, 7, 14, 28),
+    rolling_windows=(7, 14, 28),
+    calibration_size=56,
+    interval_alpha=0.1,
+    n_estimators=500,
+    n_jobs=4,
 )
-print(folds[0].to_dict())
 
-scores = regression_metrics([10.0, 20.0], [12.0, 18.0])
-print(scores["mae"], scores["rmse"])
+forecast = model.forecast(horizon=30)
+print(forecast.head())
+model.save("artifacts/demand-model")
 \`\`\`
 
-Run a reproducible model comparison:
+The output contains the future timestamp, forecast step, point prediction, and empirical lower and upper bounds. An interval is omitted as \`null\` when no calibration window was configured.
+
+## Future forecasting
+
+The Python API is the main future-forecasting interface.
+
+\`\`\`python
+from forecast_update import fit_forecaster
+
+model = fit_forecaster(
+    history,
+    model="xgboost",
+    feature_columns=("planned_price", "promotion_plan"),
+    frequency="D",
+    calibration_size=56,
+)
+
+future_features = future_plan[["date", "planned_price", "promotion_plan"]]
+forecast = model.forecast(
+    horizon=30,
+    future_features=future_features,
+)
+\`\`\`
+
+Exogenous variables must be available at the forecast origin. Planned prices and approved promotion schedules may be known in advance. Actual future temperature, realized sales, or any field measured after the prediction time is not valid input unless it comes from a separate forecast or planning system. The API checks that future dates and feature columns match the requested horizon exactly.
+
+Forecasting is recursive: each prediction becomes part of the history used for the next step. This allows arbitrary horizons within the configured limit, but error can accumulate as the horizon grows. Always inspect error by horizon step and compare the model with a seasonal-naive baseline.
+
+### Native model artifacts
+
+\`\`\`python
+from forecast_update import ForecastingModel
+
+restored = ForecastingModel.load("artifacts/demand-model")
+future = restored.forecast(30)
+\`\`\`
+
+Artifacts store a native model file and a JSON manifest with model identity, feature schema, frequency, recent target history, interval calibration metadata, and a SHA-256 model digest. The loader verifies the digest before loading the model. A digest detects accidental or unauthorized file changes when the manifest is trusted; it is not a digital signature or a proof of who created the artifact. Only load artifacts from trusted sources.
+
+## Rolling-origin backtesting
+
+A single train/test split can conceal how performance changes across forecast origins. The backtest repeats the full forecast process from multiple historical origins and evaluates a consistent future horizon.
+
+\`\`\`python
+from forecast_update import backtest_forecaster
+
+report = backtest_forecaster(
+    history,
+    model="lightgbm",
+    horizon=30,
+    n_splits=6,
+    gap=7,
+    min_train_size=540,
+    seasonal_period=7,
+    n_estimators=300,
+    n_jobs=4,
+)
+\`\`\`
+
+The report includes fold metrics, a model summary, last-value and seasonal-naive baseline summaries, and a horizon error profile. The horizon error profile is particularly important: a model that performs well one day ahead may be unreliable several weeks ahead.
+
+## Command-line workflows
+
+Train and forecast:
 
 \`\`\`bash
-forecast-update benchmark --seed 20261225 --n-estimators 700 --n-jobs 4
-forecast-update benchmark --output artifacts/benchmark.json
+forecast-update forecast \
+  --input-csv data/history.csv \
+  --date-column date \
+  --target-column demand \
+  --model lightgbm \
+  --horizon 30 \
+  --calibration-size 56 \
+  --model-output artifacts/demand-model \
+  --output reports/forecast.json
+\`\`\`
 
-# Run against a real CSV with explicit date/target and numeric predictor columns
-forecast-update benchmark --input-csv data/your-series.csv --date-column timestamp --target-column demand --feature-columns price,promotion,temperature --interval-alpha 0.1 --selection-metric mae --output artifacts/benchmark.json
+Train with known future exogenous features:
+
+\`\`\`bash
+forecast-update forecast \
+  --input-csv data/history.csv \
+  --feature-columns planned_price,promotion_plan \
+  --future-csv data/future-plan.csv \
+  --horizon 30 \
+  --model xgboost \
+  --model-output artifacts/planned-demand-model
+\`\`\`
+
+Backtest the forecast workflow:
+
+\`\`\`bash
+forecast-update backtest \
+  --input-csv data/history.csv \
+  --model lightgbm \
+  --horizon 30 \
+  --n-splits 6 \
+  --gap 7 \
+  --output reports/backtest.json
+\`\`\`
+
+Reload a saved model and forecast:
+
+\`\`\`bash
+forecast-update predict \
+  --model-artifact artifacts/demand-model \
+  --horizon 30 \
+  --output reports/forecast.json
+
 forecast-update version
 \`\`\`
 
-The CLI uses the bounded CSV loader. Input data must have unique chronological timestamps and a finite numeric target. The default interval is an empirical 90% target, not a coverage guarantee. Schema 3 JSON reports include aligned holdout actuals, point forecasts, interval bounds, residual diagnostics, PSI drift scores, feature importance where supported, and a configuration digest.
+## Large datasets
 
-The built-in inference endpoint is a transparent mean-baseline demonstration. It does not load a trained production model.
+Chunk through bounded CSV data:
 
-## Repository structure
+\`\`\`python
+from forecast_update.data.loaders import iter_csv_frames
 
-| Path | Responsibility |
-|---|---|
-| \`src/forecast_update/\` | Canonical Python implementation |
-| \`src/forecast_quality_engine/\` | Earlier import namespace retained as a migration shim |
-| \`configs/\` | Versioned defaults and model experiment profiles |
-| \`data/\` | Synthetic fixtures and feature catalogues |
-| \`examples/\` | Runnable quick-start and research workflows |
-| \`scripts/\` | Version checks, dependency audits, demos, and release validation |
-| \`native/rust/\` | Rust temporal and numerical reference kernels |
-| \`native/cpp/\` | Installable C++23 reference library and sanitizer tests |
-| \`native/julia/\` | Independent Julia conformance package |
-| \`docs/\` | Architecture, benchmark protocol, security, and operational guides |
-| \`tests/\` | Unit, regression, property, integration, and structure tests |
-| \`.github/workflows/\` | Quality, security, and release workflows |
-
-## CLI, APIs, and security boundaries
-
-The Python CLI exposes version and benchmark commands. The governance CLI manages the local governance reference workflow. Both commands validate arguments and emit JSON that rejects non-finite numeric values.
-
-The local inference API and read-only governance reporting API require distinct bearer tokens for protected data routes. Tokens are read at request time and compared in constant time. Unconfigured services fail closed.
-
-\`\`\`text
-FORECAST_UPDATE_API_TOKEN=<unique high-entropy secret>
-FORECAST_UPDATE_FOUNDATION_API_TOKEN=<different high-entropy secret>
+for batch in iter_csv_frames("data/history.csv", chunksize=250_000):
+    process(batch)
 \`\`\`
 
-Do not commit real credentials. Before exposing a service beyond localhost, use HTTPS, a trusted gateway, network restrictions, request-size limits, rate limiting, monitoring, secret rotation, and a deployment-specific review. A bearer token is not an identity provider, role-based authorization system, or tenant-isolation boundary.
+Create a lazy CSV or Parquet scan with Polars:
 
-## Native reference implementations
+\`\`\`python
+from forecast_update.data import collect_dataset, scan_dataset
 
-| Language | Baseline | Scope | Quality gate |
-|---|---|---|---|
-| Rust | 1.101.0 stable | Checked temporal fold geometry and metric reference calculations | rustfmt, Clippy, tests, advisory scan |
-| C++ | C++23 | Metric and split reference routines using non-owning `std::span` inputs | CMake, CTest, ASan, UBSan, installed consumer |
-| Julia | 1.13.5 stable | Independent metric and temporal-boundary conformance | Julia package tests |
+query = scan_dataset(
+    "data/partitioned/*.parquet",
+    columns=["date", "region", "demand"],
+)
+result = collect_dataset(query, streaming=True)
+\`\`\`
 
-C++23 is used instead of experimental C++26 features so the native baseline remains practical across supported compilers and standard libraries.
+Lazy scans allow column selection and supported filters to be optimized before full materialization. DuckDB can query Parquet directly and push filters and projections into scans. Row-group sizing, file partitioning, and query shape still matter.
 
-## Validation and quality gates
+Large-data support is not synonymous with unlimited data size. Forecast feature engineering and model fitting remain bounded by available memory. For datasets that exceed memory, filter and aggregate with Polars or DuckDB before constructing the model matrix, or use a distributed training system outside the current package.
+
+## Authenticated forecasting API
+
+A FastAPI application can be created around a loaded model:
+
+\`\`\`python
+from forecast_update import ForecastingModel
+from forecast_update.forecasting_api import create_forecasting_app
+
+model = ForecastingModel.load("artifacts/demand-model")
+app = create_forecasting_app(model, max_horizon=365)
+\`\`\`
+
+Set a high-entropy bearer token in the deployment environment using \`FORECAST_UPDATE_FORECAST_API_TOKEN\`. Protected metadata and forecast routes fail closed when authentication is not configured. Expose the service only behind HTTPS, a trusted gateway, request-size limits, rate limits, monitoring, and a deployment-specific security review.
+
+The earlier \`/predict\` endpoint remains a clearly labelled mean-baseline demonstration. It is not the production future-forecasting path.
+
+## Quality and validation
 
 \`\`\`bash
 python -m pip install -e ".[dev,security]"
@@ -226,58 +301,35 @@ ruff check .
 pytest --cov --cov-report=term-missing --cov-fail-under=80
 \`\`\`
 
-Rust:
+The GitHub Actions matrix also validates Python, Rust, C++23, Julia, optional analytics dependencies, package construction, and security checks. A passing CI run is evidence for the exact commit, environment, and test matrix that completed; it is not proof of accuracy on every future dataset.
 
-\`\`\`bash
-cargo fmt --all -- --check --manifest-path native/rust/Cargo.toml
-cargo clippy --all-targets --all-features --manifest-path native/rust/Cargo.toml -- -D warnings
-cargo test --all-targets --all-features --manifest-path native/rust/Cargo.toml
-\`\`\`
+## Statistical limitations
 
-C++:
+- A prediction interval calibrated from a finite historical window is empirical, not a guaranteed coverage statement.
+- Temporal dependence, seasonality changes, covariate drift, and structural breaks can invalidate calibration assumptions.
+- Recursive forecasts can accumulate error across the requested horizon.
+- Feature importance describes model reliance and is not a causal effect.
+- Synthetic datasets verify software behaviour; they do not establish real-world model performance.
+- Backtest results must be compared with simple baselines and monitored after deployment.
 
-\`\`\`bash
-cmake -S native/cpp -B build/native -DCMAKE_BUILD_TYPE=Debug -DFUP_ENABLE_SANITIZERS=ON
-cmake --build build/native --parallel
-ctest --test-dir build/native --output-on-failure
-cmake --install build/native --prefix build/install
-\`\`\`
+## Research and technical references
 
-Julia:
+- [scikit-learn temporal cross-validation](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)
+- [sktime forecasting horizons and backtesting](https://www.sktime.org/en/stable/examples/01_forecasting.html)
+- [Nixtla MLForecast lag transformations](https://nixtla.github.io/mlforecast/docs/how-to-guides/lag_transforms_guide.html)
+- [Nixtla future exogenous features](https://nixtla.github.io/mlforecast/docs/how-to-guides/transforming_exog.html)
+- [Polars lazy and streaming execution](https://docs.pola.rs/user-guide/lazy/execution/)
+- [DuckDB Parquet scans](https://duckdb.org/docs/stable/data/parquet/overview)
 
-\`\`\`bash
-julia --project=native/julia -e 'using Pkg; Pkg.test()'
-\`\`\`
+## Known dependency security exception
 
-A green workflow is evidence for the exact commit, runner, dependency resolution, and test matrix that completed. It is not proof of zero defects on every system or dataset.
+The dependency review on 26 December 2026 found that the latest LightGBM package release listed on PyPI is 4.7.0. LightGBM versions through 4.7.0 are affected by CVE-2026-92786, an out-of-bounds write advisory involving crafted text model files during SHAP feature-contribution prediction. A patched upstream source change may exist, but a patched PyPI release was not available in the package index at this review.
 
-## Dependency security and known upstream advisory
+Forecast Update's current LightGBM path uses ordinary prediction and estimator-native feature-importance metadata; it does not request SHAP feature-contribution predictions. The artifact loader still reads native LightGBM model files, so only load models produced by this trusted training workflow or obtained from a source whose provenance has been independently verified. Do not load arbitrary external LightGBM model files.
 
-The dependency graph no longer includes Matplotlib or SHAP. Interactive diagnostics use Plotly; tree importance summaries use estimator-native metadata. This removes the Pillow dependency path that triggered the ImageMath advisory in the previous full installation.
+The CI and release dependency audit suppress only CVE-2026-92786 so all other findings remain visible. This is a temporary documented exception, not a statement that the dependency is vulnerability-free. A production release remains blocked until a patched published dependency is available and tested, or the LightGBM dependency and artifact path are replaced by a verified mitigation.
 
-LightGBM 4.7.0 remains the latest published stable LightGBM package found in this review. The upstream advisory CVE-2026-92786 has no patched PyPI release listed at review time. The affected route involves loading a crafted model and requesting native feature-contribution prediction. Forecast Update does not load untrusted serialized models, and the LightGBM summary path uses gain-importance metadata rather than native contribution prediction. CI suppresses only this one advisory ID and continues auditing every other declared dependency. This is a temporary, documented exception, not a claim that LightGBM is vulnerability-free. Remove the exception immediately after an upstream patched release is available and tested.
-
-## Release and package publishing
-
-The tag-driven release workflow verifies the project version, reruns quality and security gates, builds a wheel and source distribution, validates metadata, smoke-tests the installed wheel, publishes through PyPI Trusted Publishing with GitHub OIDC, and creates a matching GitHub Release.
-
-The publishing job is isolated from the build job and receives write/OIDC permissions only after verification succeeds. Before publication, configure the PyPI Trusted Publisher for owner \`ZYcerope\`, repository \`Forecast\`, workflow \`release.yml\`, and GitHub environment \`pypi\`. Do not publish while an unreviewed security exception remains.
-
-No release tag, package upload, or GitHub Release is claimed for version 0.3.0.0.2.
-
-## Documentation
-
-- [Architecture](docs/architecture.md)
-- [Benchmark protocol](docs/BENCHMARK_PROTOCOL.md)
-- [Dependency and toolchain policy](docs/DEPENDENCIES.md)
-- [Identity and migration policy](docs/identity-and-migration.md)
-- [Native reference contract](docs/NATIVE.md)
-- [Security engineering](docs/security/README.md)
-- [Operational guides](docs/guides/README.md)
-- [Engineering handbook](docs/handbook/README.md)
-- [Research references](docs/REFERENCES.md)
-- [Changelog](CHANGELOG.md)
-- [Citation metadata](CITATION.cff)
+Sources: [PyPI LightGBM release history](https://pypi.org/project/lightgbm/), [CVE-2026-92786 advisory](https://advisories.gitlab.com/pypi/lightgbm/CVE-2026-92786/), [OSV record](https://osv.dev/vulnerability/GHSA-fhjh-xqqj-cjf5).
 
 ## License
 

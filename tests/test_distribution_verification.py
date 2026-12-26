@@ -11,6 +11,8 @@ from scripts.verify_dist import verify
 VERSION = "0.3.0.0"
 MODULES = {
     "forecast_update/__init__.py",
+    "forecast_update/_version.py",
+    "forecast_update/data/scan.py",
     "forecast_update/api.py",
     "forecast_update/cli.py",
     "forecast_update/metrics.py",
@@ -43,7 +45,7 @@ def _build_valid_artifacts(dist: Path) -> None:
             "timber/__init__.py",
             "forecast_quality_engine/__init__.py",
         }:
-            archive.writestr(name, "# test fixture\n")
+            archive.writestr(name, "")
         archive.writestr(
             f"forecast_update-{VERSION}.dist-info/METADATA",
             metadata.as_string(),

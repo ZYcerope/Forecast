@@ -25,7 +25,7 @@ def validate(expected_tag: str | None = None) -> str:
         raise ValueError("Python distribution version must use four numeric components")
 
     source_version = _read_version(
-        ROOT / "src/forecast_update/__init__.py",
+        ROOT / "src/forecast_update/_version.py",
         r'^__version__\s*=\s*["\']([^"\']+)["\']',
         "source",
     )
